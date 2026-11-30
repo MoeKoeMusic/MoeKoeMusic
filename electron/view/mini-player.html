@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MoeKoe Mini Player</title>
+    <script id="moekoe-theme-helper" type="text/javascript">
+        const searchParams = new URLSearchParams(location.search);
+        let theme = searchParams.get('theme') ?? 'auto';
+        let themeColor = searchParams.get('theme-color') ?? 'pink';
+        if(theme === 'auto')
+            theme = matchMedia('(prefers-color-scheme: dark)').matches?
+                    'dark': 'light';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.themeColor = themeColor;
+    </script>
+    <link href="/assets/font-awesome/css/all.min.css" rel="stylesheet" />
+    <link href="../../dist/assets/font-awesome/css/all.min.css" rel="stylesheet" />
+    <style type="text/css">
+        html[data-theme-color="pink"] {
+            --primary-color: #FF69B4;
+            --primary-color-rgb: 255, 105, 180;
+            --secondary-color: #FFB6C1;
+            --background-color: #FFF0F5;
+            --background-color-secondary: #FFE6F0;
+            --color-primary: #f167ac;
+            --color-primary-light: rgba(255, 105, 180, 0.1);
+            --border-color: #FFD9E6;
+            --hover-color: #FFE9F2;
+            --color-secondary-bg-for-transparent: rgba(209, 209, 214, 0.28);
+            --color-box-shadow: rgba(255, 105, 180, 0.2);
+        }
+        html[data-theme-color="blue"] {
+            --primary-color: #4A90E2;
+            --primary-color-rgb: 74, 144, 226;
+            --secondary-color: #AEDFF7;
+            --background-color: #E8F4FA;
+            --background-color-secondary: #D9EEFA;
+            --color-primary: #2A6DAF;
+            --color-primary-light: rgba(74, 144, 226, 0.1);
+            --border-color: #C5E0F5;
+            --hover-color: #D1E9F9;
+            --color-secondary-bg-for-transparent: rgba(174, 223, 247, 0.28);
+            --color-box-shadow: rgba(74, 144, 226, 0.2);
+        }
+        html[data-theme-color="green"] {
+            --primary-color: #34C759;
+            --primary-color-rgb: 52, 199, 89;
+            --secondary-color: #A7F3D0;
+            --background-color: #E5F9F0;
+            --background-color-secondary: #D0F5E6;
+            --color-primary: #28A745;
+            --color-primary-light: rgba(52, 199, 89, 0.1);
+            --border-color: #B8ECD7;
+            --hover-color: #C9F2E2;
+            --color-secondary-bg-for-transparent: rgba(167, 243, 208, 0.28);
+            --color-box-shadow: rgba(52, 199, 89, 0.2);
+        }
+        html[data-theme-color="orange"] {
+            --primary-color: #ff6b6b;
+            --primary-color-rgb: 255, 107, 107;
+            --secondary-color: #FFB6C1;
+            --background-color: #FFF0F5;
+            --background-color-secondary: #FFE6EC;
+            --color-primary: #f36868;
+            --color-primary-light: rgba(255, 107, 107, 0.1);
+            --border-color: #FFDCE3;
+            --hover-color: #FFE9EF;
+            --color-secondary-bg-for-transparent: rgba(209, 209, 214, 0.28);
+            --color-box-shadow: rgba(255, 105, 180, 0.2);
+        }
+        :root {
+            --btn-color: #333;
+        }
+        html[data-theme="dark"] {
+            --background-color: #1a1a1a;
+            --background-color-secondary: #121212;
+            --border-color: #333;
+            --btn-color: #eee;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: transparent;
+        }
+
+        button {
+            border: none;
+            color: var(--btn-color);
+            background-color: transparent;
+            width: fit-content;
+            height: fit-content;
+            font-size: 1em;
+            -webkit-app-region: no-drag;
+            transition: scale .2s;
+        }
+        button:hover {
+            scale: 1.1;
+        }
+        /* button>svg {
+            filter: drop-shadow(0 1px 1px var(--btn-shadow-color));
+        } */
+
+        .mini-player {
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            overflow: hidden;
+            border-left: 4px solid var(--primary-color);
+            border-radius: 8px;
+            color: var(--primary-color);
+            background-color: var(--background-color);
+            user-select: none;
+            -webkit-app-region: drag;
+
+            display: flex;
+            gap: 8px;
+            padding-right: 8px;
+            justify-content: space-between;
+        }
+
+        .song-cover {
+            width: fit-content;
+            height: 100%;
+            position: relative;
+        }
+        #cover {
+            width: auto;
+            height: 100%;
+        }
+
+        .control-panel {
+            flex: 1;
+            display: grid;
+        }
+
+        .song-info {
+            display: inline-flex;
+            gap: 4px;
+            align-items: center;
+        }
+        #title, #author {
+            display: inline-block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #title {
+            max-width: 8em;
+            font-weight: bold;
+        }
+        #author {
+            max-width: 6em;
+            font-size: small;
+            color: var(--secondary-color);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        .progress-bar>.progress-track {
+            width: 100%;
+            height: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: rgba(var(--primary-color-rgb), 0.2);
+            margin-top: 4px;
+        }
+        .progress-bar>.progress-track>#progress {
+            width: 0;
+            height: 100%;
+            border-radius: 8px;
+            background-color: var(--primary-color);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="mini-player">
+        <div class="song-cover">
+            <img id="cover" alt="cover" src="https://music.moekoe.cn/logo.png" />
+        </div>
+        <div class="control-panel">
+            <span class="song-info">
+                <span id="title">MoeKoe Music</span> -
+                <span id="author">MoeKoeMusic</span>
+            </span>
+            <span class="btns">
+                <button title="上一首" id="prev-track">
+                    <i class="fas fa-step-backward"></i>
+                </button>
+                <button title="播放/暂停" data-playing="false" id="toggle-play-pause">
+                    <i class="fas fa-play"></i>
+                </button>
+                <button title="下一首" id="next-track">
+                    <i class="fas fa-step-forward"></i>
+                </button>
+            </span>
+            <div class="progress-bar">
+                <div class="progress-track"><div id="progress"></div></div> -
+                <span id="progress-time">00:00</span>
+            </div>
+        </div>
+    </div>
+    <script type="text/javascript">
+    (() => {
+        const coverEl = document.getElementById('cover');
+        const playBtn = document.getElementById('toggle-play-pause');
+        const prevBtn = document.getElementById('prev-track');
+        const nextBtn = document.getElementById('next-track');
+        const titleEl = document.getElementById('title');
+        const authorEl = document.getElementById('author');
+        const progressEl = document.getElementById('progress');
+        const progressTimeEl = document.getElementById('progress-time');
+
+        const songTime = { value: 0 };
+
+        const sendAction = (action) => window.electron?.ipcRenderer.send('desktop-lyrics-action', action);
+
+        playBtn?.addEventListener('click', () => sendAction('toggle-play'));
+        prevBtn?.addEventListener('click', () => sendAction('previous-song'));
+        nextBtn?.addEventListener('click', () => sendAction('next-song'));
+
+        const formatTime = (seconds) => {
+            const safeSeconds = Math.max(0, Math.floor(Number(seconds) || 0));
+            const minutes = Math.floor(safeSeconds / 60).toString().padStart(2, '0');
+            const restSeconds = (safeSeconds % 60).toString().padStart(2, '0');
+            return `${minutes}:${restSeconds}`;
+        }
+
+        const togglePlaying = (isPlaying) => {
+            playBtn.title = isPlaying? '暂停': '播放';
+            playBtn.lastElementChild.className = `fas fa-${isPlaying? 'pause': 'play'}`;
+        }
+
+        window.electron?.ipcRenderer.on('playing-status', (_, playing) => togglePlaying(!!playing));
+
+        const onCurrentSongChange = (newSong) => {
+            if(!newSong) return;
+            if(typeof newSong === 'string') newSong = JSON.parse(newSong);
+            titleEl.textContent = newSong.name;
+            authorEl.textContent = newSong.author;
+            coverEl.src = newSong.img;
+            songTime.value = newSong.timeLength;
+        }
+        onCurrentSongChange(localStorage.getItem('current_song'));
+
+        const onProgressChange = (now) => {
+            if(!now || Number(now) === NaN) return;
+            now = Number(now);
+            const progress = (now / songTime.value) * 100;
+            progressEl.style.width = `${progress}%`;
+            progressTimeEl.textContent = formatTime(songTime.value - now);
+        }
+        onProgressChange(localStorage.getItem('player_progress'));
+
+        window.addEventListener('storage', (ev) => {
+            if(ev.storageArea !== localStorage) return;
+            switch(ev.key) {
+                case 'current_song':
+                    return onCurrentSongChange(ev.newValue);
+                case 'player_progress':
+                    return onProgressChange(ev.newValue);
+                case 'player_speed':
+                    return;
+                default:
+                    return;
+            }
+        });
+    })();
+    </script>
+</body>
+
+</html>

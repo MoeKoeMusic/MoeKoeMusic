@@ -1,4 +1,4 @@
-import { app, ipcMain, globalShortcut, dialog, Notification, shell, session, powerSaveBlocker, nativeImage, screen, systemPreferences } from 'electron';
+import { app, ipcMain, globalShortcut, dialog, Notification, shell, session, powerSaveBlocker, nativeImage, screen, systemPreferences, BrowserWindow } from 'electron';
 import {
     createWindow, createTray, createTouchBar, registerShortcut,
     playStartupSound, createLyricsWindow, setThumbarButtons,
@@ -18,6 +18,7 @@ import { fileURLToPath } from 'url';
 import { t } from './language/i18n.js';
 import { getExtensionsFromPermissions } from './extensions/utils.js';
 import { useStore, getSettings } from './util/store.js';
+import { createMiniPlayerWindow, getMiniPlayerWindow } from './miniPlayer.js';
 
 let mainWindow = null;
 let blockerId = null;
@@ -51,6 +52,8 @@ app.on('ready', async () => {
         // 扩展只会向其  注册完成之后  新建的页面注入 content_scripts。
         // 若窗口先创建，页面已开始加载，则会漏注入插件，只能手动刷新恢复。
         await initializeExtensions();
+
+        createMiniPlayerWindow();
 
         registerKuGouApiHandler();
         mainWindow = createWindow();
@@ -266,6 +269,18 @@ ipcMain.on('desktop-lyrics-action', (event, action) => {
         case 'toggle-play':
             mainWindow.webContents.send('toggle-play-pause');
             break;
+        case 'toggle-play-mode':
+            mainWindow.webContents.send('toggle-mode');
+            break;
+        case 'toggle-mute':
+            mainWindow.webContents.send('toggle-mute');
+            break;
+        case 'volume-up':
+            mainWindow.webContents.send('volume-up');
+            break;
+        case 'volume-down':
+            mainWindow.webContents.send('volume-down');
+            break;
         case 'close-lyrics':
             const lyricsWindow = mainWindow.lyricsWindow;
             if (lyricsWindow) {
@@ -335,11 +350,10 @@ ipcMain.handle('lyrics-window-pointer-state', () => {
 })
 
 ipcMain.on('play-pause-action', (event, playing, currentTime) => {
-    const lyricsWindow = mainWindow.lyricsWindow;
-    if (lyricsWindow) {
-        lyricsWindow.webContents.send('playing-status', playing);
-    }
-    apiService.updatePlayerState({ isPlaying: playing, currentTime: currentTime });
+    /** @type {(BrowserWindow | null)[]} */
+    const wins = [mainWindow.lyricsWindow, getMiniPlayerWindow()];
+    wins.forEach(win => win?.webContents.send('playing-status', playing));
+    apiService.updatePlayerState({ isPlaying: playing, currentTime });
     setThumbarButtons(mainWindow, playing);
     customTrayMenuService.updatePlaybackState(playing, currentTime);
 })

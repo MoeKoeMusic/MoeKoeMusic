@@ -288,6 +288,8 @@
                     return;
             }
         });
+
+        window.electron?.ipcRenderer.send('sync-playing-state');
     })();
     </script>
 </body>

@@ -433,3 +433,5 @@ ipcMain.on('toggle-mini-player', () => {
     if(getMiniPlayerWindow()) closeMiniPlayer();
     else openMiniPlayer();
 });
+
+ipcMain.on('sync-playing-state', () => mainWindow?.webContents.send('sync-playing-state'));

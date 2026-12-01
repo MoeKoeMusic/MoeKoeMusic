@@ -18,14 +18,15 @@ import { fileURLToPath } from 'url';
 import { t } from './language/i18n.js';
 import { getExtensionsFromPermissions } from './extensions/utils.js';
 import { useStore, getSettings } from './util/store.js';
-import { createMiniPlayerWindow, getMiniPlayerWindow } from './miniPlayer.js';
+import { closeMiniPlayerWindow, createMiniPlayerWindow, getMiniPlayerWindow } from './miniPlayer.js';
 
+/** @type {BrowserWindow | null} */
 let mainWindow = null;
 let blockerId = null;
 const store = useStore();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const settings = getSettings();
+let settings = getSettings();
 
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
@@ -52,8 +53,6 @@ app.on('ready', async () => {
         // 扩展只会向其  注册完成之后  新建的页面注入 content_scripts。
         // 若窗口先创建，页面已开始加载，则会漏注入插件，只能手动刷新恢复。
         await initializeExtensions();
-
-        createMiniPlayerWindow();
 
         registerKuGouApiHandler();
         mainWindow = createWindow();
@@ -192,7 +191,9 @@ app.on('will-quit', () => {
     globalShortcut.unregisterAll();
 });
 ipcMain.on('save-settings', (event, newSettings) => {
+    if(newSettings === settings) return;
     store.set('settings', newSettings);
+    settings = newSettings;
     if (['on', 'off'].includes(newSettings.autoStart)) {
         app.setLoginItemSettings({
             openAtLogin: newSettings.autoStart === 'on',
@@ -412,4 +413,23 @@ ipcMain.handle('get-api-service-endpoint', () => {
         http: `http://127.0.0.1:${config.port}`,
         ws: `ws://127.0.0.1:${config.port}${config.wsPath}`
     }
+});
+
+const openMiniPlayer = () => {
+    createMiniPlayerWindow();
+    const settings = getSettings();
+    if((settings.minimizeToTrayWhenMiniPlayerOpen ?? 'on') === 'on')
+        mainWindow?.hide();
+}
+
+const closeMiniPlayer = () => {
+    mainWindow?.show();
+    closeMiniPlayerWindow();
+}
+
+ipcMain.on('open-mini-player', openMiniPlayer);
+ipcMain.on('close-mini-player', closeMiniPlayer);
+ipcMain.on('toggle-mini-player', () => {
+    if(getMiniPlayerWindow()) closeMiniPlayer();
+    else openMiniPlayer();
 });

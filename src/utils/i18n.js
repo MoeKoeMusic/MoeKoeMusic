@@ -30,6 +30,7 @@ const getBrowserLocale = () => {
 const defaultLocale = JSON.parse(localStorage.getItem('settings'))?.['language'] || getBrowserLocale();
 
 const i18n = createI18n({
+  legacy: false,
   locale: defaultLocale,
   fallbackLocale: 'zh-CN',
   messages,

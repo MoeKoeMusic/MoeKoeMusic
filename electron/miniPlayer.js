@@ -1,6 +1,6 @@
 import { BrowserWindow } from 'electron';
-import { getSettings } from './util/store.js';
 import isDev from 'electron-is-dev';
+import { getSettings } from './util/store.js';
 import path from 'node:path';
 
 /** @type {BrowserWindow | null} */
@@ -14,6 +14,7 @@ export const createMiniPlayerWindow = () => {
         return;
     }
     const settings = getSettings();
+    const searchParams = `?theme=${settings.theme}&theme-color=${settings.themeColor}`;
     miniPlayerWindow = new BrowserWindow({
         width: 330,
         height: 80,
@@ -36,13 +37,13 @@ export const createMiniPlayerWindow = () => {
         }
     });
     if(isDev) {
-        miniPlayerWindow.loadURL('http://localhost:8080/electron/view/mini-player');
+        miniPlayerWindow.loadURL(`http://localhost:8080/electron/view/mini-player${searchParams}`);
         miniPlayerWindow.webContents.openDevTools({ mode: 'detach' });
     } else
         if(settings?.networkMode == 'devnet') //开发网
-            miniPlayerWindow.loadURL('http://localhost:8080/electron/view/mini-player');
+            miniPlayerWindow.loadURL(`http://localhost:8080/electron/view/mini-player${searchParams}`);
         else //主网/测试网
-            miniPlayerWindow.loadFile(path.join(__dirname, 'view/mini-player.html'));
+            miniPlayerWindow.loadFile(path.join(__dirname, `view/mini-player.html${searchParams}`));
 }
 
 export const closeMiniPlayerWindow = () => {

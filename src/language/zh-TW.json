@@ -307,5 +307,7 @@
   "zi-dong-jue-ding": "自動選取",
   "shi-zhong-kai-qi": "總是開啓",
   "shi-zhong-guan-bi": "總是關閉",
-  "fu-zhi": "複製"
+  "fu-zhi": "複製",
+  "mini-player": "迷你播放器",
+  "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器開啓時隱藏窗口"
 }

@@ -49,6 +49,9 @@ const moekoeAPI = {
         requestMicrophoneAccess: () => ipcRenderer.invoke('request-microphone-access'),
         openMicrophoneSettings: () => ipcRenderer.invoke('open-microphone-settings'),
         requestSystemAudioAccess: () => ipcRenderer.invoke('request-system-audio-access'),
+        openMiniPlayer: () => ipcRenderer.send('open-mini-player'),
+        closeMiniPlayer: () => ipcRenderer.send('close-mini-player'),
+        toggleMiniPlayer: () => ipcRenderer.send('toggle-mini-player'),
     },
     kugouapi: {
         generateNewDevice: () => ipcRenderer.invoke('kugouapi:generate-new-device'),

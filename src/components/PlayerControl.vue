@@ -61,6 +61,9 @@
                 </button>
             </div>
             <div class="extra-controls">
+                <button class="extra-btn" :title="t('mini-player')" v-if="isElectron()" @click="toggleMiniPlayer">
+                    <i class="fas fa-window-restore"></i>
+                </button>
                 <button class="extra-btn" :title="t('zhuo-mian-ge-ci')" v-if="isElectron()" @click="desktopLyrics"><i
                         class="fas">词</i></button>
                 <div class="playback-speed">
@@ -354,6 +357,8 @@ const lyricsFlag = ref(false);
 
 // 辅助函数
 const { isElectron, throttle, getVip, desktopLyrics } = useHelpers(t);
+
+const { toggleMiniPlayer } = window.electronAPI;
 
 // Easter Egg 相关
 const easterEggImages = [

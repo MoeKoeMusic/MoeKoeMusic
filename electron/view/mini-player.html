@@ -203,6 +203,9 @@
                 <button title="下一首" id="next-track">
                     <i class="fas fa-step-forward"></i>
                 </button>
+                <button title="切换主窗口" id="toggle-mini-player">
+                    <i class="fas fa-window-restore"></i>
+                </button>
             </span>
             <div class="progress-bar">
                 <div class="progress-track"><div id="progress"></div></div> -
@@ -216,6 +219,7 @@
         const playBtn = document.getElementById('toggle-play-pause');
         const prevBtn = document.getElementById('prev-track');
         const nextBtn = document.getElementById('next-track');
+        const toggleBtn = document.getElementById('toggle-mini-player');
         const titleEl = document.getElementById('title');
         const authorEl = document.getElementById('author');
         const progressEl = document.getElementById('progress');
@@ -228,6 +232,7 @@
         playBtn?.addEventListener('click', () => sendAction('toggle-play'));
         prevBtn?.addEventListener('click', () => sendAction('previous-song'));
         nextBtn?.addEventListener('click', () => sendAction('next-song'));
+        toggleBtn?.addEventListener('click', () => window.electronAPI?.toggleMiniPlayer());
 
         const formatTime = (seconds) => {
             const safeSeconds = Math.max(0, Math.floor(Number(seconds) || 0));

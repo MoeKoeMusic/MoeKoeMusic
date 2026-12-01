@@ -1,6 +1,11 @@
 import { computed } from 'vue';
 import defaultSettings from '@/../electron/defaultSettings.json';
 
+const MoeKoeSwitchItemOptions = (t) => [
+    { displayText: t('da-kai'), value: 'on' },
+    { displayText: t('guan-bi'), value: 'off' }
+];
+
 export const createSettingSections = (t, actions = {}) => computed(() => [
     {
         title: t('jie-mian'),
@@ -89,10 +94,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.nativeTitleBar,
                 itemIcon: 'fas fa-window-maximize',
                 selectionTitle: t('native-title-bar'),
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'client',
                 label: t('native-title-bar'),
                 showRefreshHint: true,
@@ -169,10 +171,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.loudnessNormalization,
                 itemIcon: 'fas fa-sliders-h',
                 selectionTitle: t('ping-heng-yin-pin-xiang-du') + '(实验性)',
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 label: t('ping-heng-yin-pin-xiang-du'),
                 icon: '🎚️ ',
                 showRefreshHint: true,
@@ -184,10 +183,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.pauseOnAudioOutputChange,
                 itemIcon: 'fas fa-exchange-alt',
                 selectionTitle: '输出设备变化自动暂停(实验性)',
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 label: '输出设备变化自动暂停',
                 icon: '🎧 ',
                 helpLink: 'https://music.moekoe.cn/guide/auto-pause-on-output-device-change.html'
@@ -244,10 +240,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.desktopLyrics,
                 itemIcon: 'fas fa-desktop',
                 selectionTitle: t('xian-shi-zhuo-mian-ge-ci'),
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'client',
                 label: t('xian-shi-zhuo-mian-ge-ci')
             },
@@ -281,10 +274,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.lyricsTranslation,
                 itemIcon: 'fas fa-language',
                 selectionTitle: t('ge-ci-fan-yi'),
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 label: t('ge-ci-fan-yi'),
                 showRefreshHint: true,
                 refreshHintText: t('shua-xin-hou-sheng-xiao')
@@ -305,10 +295,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.gpuAcceleration,
                 itemIcon: 'fas fa-microchip',
                 selectionTitle: t('jin-yong-gpu-jia-su-zhong-qi-sheng-xiao'),
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'client',
                 label: t('jin-yong-gpu-jia-su-zhong-qi-sheng-xiao'),
                 showRefreshHint: true,
@@ -321,10 +308,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 itemIcon: 'fas fa-expand',
                 selectionTitle: t('shi-pei-gao-dpi'),
                 noSelection: false,
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'client',
                 label: t('shi-pei-gao-dpi'),
                 showRefreshHint: true,
@@ -341,22 +325,25 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.minimizeToTray,
                 itemIcon: 'fas fa-window-minimize',
                 selectionTitle: t('guan-bi-shi-minimize-to-tray'),
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'client',
                 label: t('guan-bi-shi-minimize-to-tray')
+            },
+            {
+                key: 'minimizeToTrayWhenMiniPlayerOpen',
+                defaultValue: defaultSettings.minimizeToTrayWhenMiniPlayerOpen,
+                itemIcon: 'fas fa-window-restore',
+                selectionTitle: t('minimizeToTrayWhenMiniPlayerOpen'),
+                options: MoeKoeSwitchItemOptions(t),
+                available: 'client',
+                label: t('minimizeToTrayWhenMiniPlayerOpen')
             },
             {
                 key: 'hideDockIcon',
                 defaultValue: defaultSettings.hideDockIcon,
                 itemIcon: 'fas fa-eye-slash',
                 selectionTitle: t('guan-bi-chuang-kou-hou-yin-cang-dock-tu-biao'),
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'darwin',
                 unavailableText: t('yin-cang-dock-tu-biao-jin-zhi-chi-macos'),
                 label: t('guan-bi-chuang-kou-hou-yin-cang-dock-tu-biao')
@@ -366,10 +353,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.autoStart,
                 itemIcon: 'fas fa-power-off',
                 selectionTitle: t('kai-ji-zi-qi-dong'),
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'client',
                 label: t('kai-ji-zi-qi-dong')
             },
@@ -394,10 +378,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.startMinimized,
                 itemIcon: 'fas fa-compress',
                 selectionTitle: t('qi-dong-shi-zui-xiao-hua'),
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'client',
                 label: t('qi-dong-shi-zui-xiao-hua')
             },
@@ -406,10 +387,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.preventAppSuspension,
                 itemIcon: 'fas fa-clock',
                 selectionTitle: t('zu-zhi-xi-tong-xiu-mian'),
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'client',
                 label: t('zu-zhi-xi-tong-xiu-mian'),
                 showRefreshHint: true,
@@ -466,10 +444,7 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 defaultValue: defaultSettings.touchBar,
                 itemIcon: 'fas fa-tablet-alt',
                 selectionTitle: 'TouchBar',
-                options: [
-                    { displayText: t('da-kai'), value: 'on' },
-                    { displayText: t('guan-bi'), value: 'off' }
-                ],
+                options: MoeKoeSwitchItemOptions(t),
                 available: 'darwin',
                 unavailableText: t('fei-mac-bu-zhi-chi-touchbar'),
                 label: 'TouchBar',

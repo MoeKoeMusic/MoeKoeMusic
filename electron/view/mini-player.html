@@ -138,6 +138,13 @@
             display: grid;
         }
 
+        .separator {
+            display: inline-block;
+            height: 0.8em;
+            border-left: 1px solid var(--border-color);
+            margin-inline: 4px;
+        }
+
         .song-info {
             display: inline-flex;
             gap: 4px;
@@ -203,6 +210,7 @@
                 <button title="下一首" id="next-track">
                     <i class="fas fa-step-forward"></i>
                 </button>
+                <i class="separator"></i>
                 <button title="切换主窗口" id="toggle-mini-player">
                     <i class="fas fa-window-restore"></i>
                 </button>

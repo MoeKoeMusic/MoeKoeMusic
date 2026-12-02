@@ -173,6 +173,6 @@
     "vue-router": "^4.6.4",
     "vue3-virtual-scroller": "^0.2.3",
     "websocket-express": "^4.1.0",
-    "ws": "^8.22.0"
+    "ws": "^8.23.1"
   }
 }

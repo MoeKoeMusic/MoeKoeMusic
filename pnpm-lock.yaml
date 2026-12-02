@@ -221,10 +221,10 @@ importers:
         version: 0.2.3(rollup@2.80.0)(vue@3.5.44)
       websocket-express:
         specifier: ^4.1.0
-        version: 4.1.0(express@5.3.0(supports-color@8.1.1))(ws@8.22.0)
+        version: 4.1.0(express@5.3.0(supports-color@8.1.1))(ws@8.23.1)
       ws:
-        specifier: ^8.22.0
-        version: 8.22.0
+        specifier: ^8.23.1
+        version: 8.23.1
     devDependencies:
       '@types/node':
         specifier: ^24.10.1
@@ -2921,8 +2921,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5665,10 +5665,10 @@ snapshots:
       - svgo
       - uglify-js
 
-  websocket-express@4.1.0(express@5.3.0(supports-color@8.1.1))(ws@8.22.0):
+  websocket-express@4.1.0(express@5.3.0(supports-color@8.1.1))(ws@8.23.1):
     dependencies:
       express: 5.3.0(supports-color@8.1.1)
-      ws: 8.22.0
+      ws: 8.23.1
 
   when-exit@2.1.5: {}
 
@@ -5706,7 +5706,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.22.0: {}
+  ws@8.23.1: {}
 
   xmlbuilder@15.1.1: {}
 

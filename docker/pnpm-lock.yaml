@@ -19,8 +19,8 @@ importers:
         specifier: ^4.2.2
         version: 4.2.2
       kugoumusicapi:
-        specifier: github:MakcRe/KuGouMusicApi#5d6c9f7
-        version: https://codeload.github.com/MakcRe/KuGouMusicApi/tar.gz/5d6c9f7b180279c9dd08bc6f7159de52a856d587(debug@4.4.3)
+        specifier: github:MakcRe/KuGouMusicApi#43136d7
+        version: https://codeload.github.com/MakcRe/KuGouMusicApi/tar.gz/43136d7efbdecf46db9f15669237f082a70e2e6d(debug@4.4.3)
 
 packages:
 
@@ -340,8 +340,8 @@ packages:
   is-promise@4.0.0:
     resolution: {integrity: sha512-hvpoI6korhJMnej285dSg6nu1+e6uxs7zG3BYAm5byqDsgJNWwxzM6z6iZiAgQR4TJ30JmBTOwqZUw3WlyH3AQ==}
 
-  kugoumusicapi@https://codeload.github.com/MakcRe/KuGouMusicApi/tar.gz/5d6c9f7b180279c9dd08bc6f7159de52a856d587:
-    resolution: {gitHosted: true, integrity: sha512-UgeD+hVA/IQEoiWJIYNamX5cUeZikicTl/SzfM3v3t5I8nlUjmNjdVjimk0J+Cu/Vkb3fXgBMlZTlDQJPgRxpA==, tarball: https://codeload.github.com/MakcRe/KuGouMusicApi/tar.gz/5d6c9f7b180279c9dd08bc6f7159de52a856d587}
+  kugoumusicapi@https://codeload.github.com/MakcRe/KuGouMusicApi/tar.gz/43136d7efbdecf46db9f15669237f082a70e2e6d:
+    resolution: {gitHosted: true, integrity: sha512-orMa9RFElrIhIZvAQwisFMbU0key+2rrP1HCFfsA0gEMgszARK5PbDwBEIbvREXlvRFACbIsoEpHjYYqmVJJOQ==, tarball: https://codeload.github.com/MakcRe/KuGouMusicApi/tar.gz/43136d7efbdecf46db9f15669237f082a70e2e6d}
     version: 1.6.3
     engines: {node: '>=12'}
     hasBin: true
@@ -412,8 +412,8 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  node-forge@1.4.1:
-    resolution: {integrity: sha512-w5/MfWaeMrpR/5ba6fZyAUTLSuE6aYz7H/3cYrqwZEmf5eQS3IaaLgJt4MBv7HglGFWmV22K8h4U18RJQmw/ow==}
+  node-forge@1.4.4:
+    resolution: {integrity: sha512-T6VRRpF3+czIGcXW/LOeoD7Ej28d8CF1UMEAbJyJRUtYMvyXAgxUPW2kbUibumvV9LiUQAznJOFyeYclzSJMMg==}
     engines: {node: '>= 6.13.0'}
 
   object-inspect@1.13.4:
@@ -1003,7 +1003,7 @@ snapshots:
 
   is-promise@4.0.0: {}
 
-  kugoumusicapi@https://codeload.github.com/MakcRe/KuGouMusicApi/tar.gz/5d6c9f7b180279c9dd08bc6f7159de52a856d587(debug@4.4.3):
+  kugoumusicapi@https://codeload.github.com/MakcRe/KuGouMusicApi/tar.gz/43136d7efbdecf46db9f15669237f082a70e2e6d(debug@4.4.3):
     dependencies:
       axios: 1.20.0(debug@4.4.3)
       big-integer: 1.6.52
@@ -1011,7 +1011,7 @@ snapshots:
       dotenv: 16.6.1
       express: 4.22.3
       form-data: 4.0.6
-      node-forge: 1.4.1
+      node-forge: 1.4.4
       pako: 2.2.0
       qrcode: 1.5.4
       safe-decode-uri-component: 1.2.1
@@ -1065,7 +1065,7 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  node-forge@1.4.1: {}
+  node-forge@1.4.4: {}
 
   object-inspect@1.13.4: {}
 

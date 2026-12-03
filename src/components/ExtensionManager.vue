@@ -30,6 +30,47 @@
                     <i class="fas fa-search"></i>
                     <input v-model.trim="marketSearch" type="text" placeholder="搜索插件名称、作者或描述" />
                 </div>
+                <div
+                    ref="marketFilterRef"
+                    class="market-filter"
+                    :class="{ open: isMarketFilterOpen }"
+                >
+                    <button
+                        type="button"
+                        class="market-filter-trigger"
+                        :aria-expanded="isMarketFilterOpen"
+                        aria-haspopup="listbox"
+                        @click="toggleMarketFilter"
+                    >
+                        <i class="fas fa-filter"></i>
+                        <span class="market-filter-label">{{ activeMarketFilter.label }}</span>
+                        <span
+                            class="market-filter-count"
+                            :class="{ update: marketFilter === 'updatable' && activeMarketFilter.count > 0 }"
+                        >{{ activeMarketFilter.count }}</span>
+                        <i class="fas fa-chevron-down market-filter-arrow"></i>
+                    </button>
+                    <transition name="market-filter-menu">
+                        <div v-if="isMarketFilterOpen" class="market-filter-menu" role="listbox">
+                            <button
+                                v-for="option in marketFilterOptions"
+                                :key="option.value"
+                                type="button"
+                                class="market-filter-option"
+                                :class="{ active: option.value === marketFilter }"
+                                role="option"
+                                :aria-selected="option.value === marketFilter"
+                                @click="selectMarketFilter(option.value)"
+                            >
+                                <span>{{ option.label }}</span>
+                                <span
+                                    class="market-filter-count"
+                                    :class="{ update: option.value === 'updatable' && option.count > 0 }"
+                                >{{ option.count }}</span>
+                            </button>
+                        </div>
+                    </transition>
+                </div>
                 <button @click="fetchMarketPlugins(true)" class="extension-btn primary" :disabled="marketLoading">
                     <i class="fas fa-rotate-right"></i>
                     {{ marketLoading ? '加载中' : '刷新市场' }}
@@ -249,7 +290,7 @@
                     <i class="fas fa-store-slash"></i>
                 </div>
                 <h4>{{ marketPlugins.length === 0 ? '暂无可用插件' : '没有匹配的插件' }}</h4>
-                <p>{{ marketPlugins.length === 0 ? '插件市场当前没有可展示的插件。' : '换个关键词试试。' }}</p>
+                <p>{{ marketPlugins.length === 0 ? '插件市场当前没有可展示的插件。' : '换个关键词或筛选范围试试。' }}</p>
             </div>
         </div>
     </template>
@@ -262,12 +303,19 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 const MARKET_URL = 'https://raw.githubusercontent.com/MoeKoeMusic/MoeKoeMusic-Plugins/refs/heads/main/plugins.json'
 const MARKET_PAGE_SIZE = 5
+const MARKET_FILTER_ALL = 'all'
+const MARKET_FILTER_OPTIONS = [
+    { value: MARKET_FILTER_ALL, label: '全部' },
+    { value: 'installed', label: '已安装' },
+    { value: 'not-installed', label: '未安装' },
+    { value: 'updatable', label: '可更新' }
+]
 
 const extensions = ref([])
 const extensionsLoading = ref(false)
@@ -277,6 +325,9 @@ const marketLoading = ref(false)
 const marketLoaded = ref(false)
 const marketError = ref('')
 const marketSearch = ref('')
+const marketFilter = ref(MARKET_FILTER_ALL)
+const isMarketFilterOpen = ref(false)
+const marketFilterRef = ref(null)
 const marketPage = ref(1)
 const marketActionLoading = ref('')
 const currentAppVersion = ref('')
@@ -284,13 +335,28 @@ const nativeHostActionLoading = ref('')
 
 const normalizedInstalledExtensions = computed(() => extensions.value)
 
+const marketFilterOptions = computed(() => {
+    return MARKET_FILTER_OPTIONS.map(option => ({
+        ...option,
+        count: marketPlugins.value.filter(plugin => matchesMarketFilter(plugin, option.value)).length
+    }))
+})
+
+const activeMarketFilter = computed(() => {
+    return marketFilterOptions.value.find(option => option.value === marketFilter.value) || marketFilterOptions.value[0]
+})
+
 const filteredMarketPlugins = computed(() => {
     const keyword = marketSearch.value.trim().toLowerCase()
+    const scopedPlugins = marketFilter.value === MARKET_FILTER_ALL
+        ? marketPlugins.value
+        : marketPlugins.value.filter(plugin => matchesMarketFilter(plugin, marketFilter.value))
+
     if (!keyword) {
-        return marketPlugins.value
+        return scopedPlugins
     }
 
-    return marketPlugins.value.filter(plugin => {
+    return scopedPlugins.filter(plugin => {
         const text = [
             plugin.name,
             plugin.description,
@@ -313,7 +379,7 @@ const pagedMarketPlugins = computed(() => {
     return filteredMarketPlugins.value.slice(start, start + MARKET_PAGE_SIZE)
 })
 
-watch(marketSearch, () => {
+watch([marketSearch, marketFilter], () => {
     marketPage.value = 1
 })
 
@@ -324,6 +390,10 @@ watch(filteredMarketPlugins, () => {
 })
 
 watch(currentView, async view => {
+    if (view !== 'market') {
+        closeMarketFilter()
+    }
+
     if (view === 'market' && !marketLoaded.value && !marketLoading.value) {
         await fetchMarketPlugins()
     }
@@ -604,6 +674,25 @@ const buildNativeHostAuthorizationMessage = (extension, host) => {
     ].join('\n')
 }
 
+const resolveMarketInstallState = plugin => {
+    const installedExtension = findInstalledExtension(plugin)
+
+    if (!installedExtension) {
+        return 'not-installed'
+    }
+
+    return compareVersions(installedExtension.version, plugin.version) < 0 ? 'updatable' : 'installed'
+}
+
+const matchesMarketFilter = (plugin, filter) => {
+    if (filter === MARKET_FILTER_ALL) {
+        return true
+    }
+
+    const installState = resolveMarketInstallState(plugin)
+    return filter === 'installed' ? installState !== 'not-installed' : installState === filter
+}
+
 const resolveMarketState = plugin => {
     const installedExtension = findInstalledExtension(plugin)
 
@@ -796,11 +885,46 @@ const isElectron = () => {
     return typeof window !== 'undefined' && typeof window.electron !== 'undefined'
 }
 
+const closeMarketFilter = () => {
+    isMarketFilterOpen.value = false
+}
+
+const toggleMarketFilter = () => {
+    isMarketFilterOpen.value = !isMarketFilterOpen.value
+}
+
+const selectMarketFilter = filter => {
+    marketFilter.value = filter
+    closeMarketFilter()
+}
+
+const handleWindowPointerDown = event => {
+    const target = event.target
+    if (target instanceof Node && marketFilterRef.value?.contains(target)) {
+        return
+    }
+    closeMarketFilter()
+}
+
+const handleWindowKeydown = event => {
+    if (event.key === 'Escape' && isMarketFilterOpen.value) {
+        closeMarketFilter()
+    }
+}
+
 onMounted(async () => {
+    window.addEventListener('pointerdown', handleWindowPointerDown)
+    window.addEventListener('keydown', handleWindowKeydown)
+
     if (isElectron()) {
         currentAppVersion.value = localStorage.getItem('version')
         await refreshExtensions()
     }
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener('pointerdown', handleWindowPointerDown)
+    window.removeEventListener('keydown', handleWindowKeydown)
 })
 </script>
 
@@ -900,6 +1024,154 @@ $border-dark: #232527;
             color: #f3f4f6;
         }
     }
+}
+
+.market-filter {
+    position: relative;
+    height: 40px;
+}
+
+.market-filter-trigger {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    padding: 0 12px 0 14px;
+    border: 1px solid var(--border-color, #d9d9d9);
+    border-radius: 10px;
+    background: var(--background-color, #fff);
+    color: var(--text-color, #333);
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.2s ease;
+
+    > i:first-child,
+    .market-filter-arrow {
+        color: #888;
+    }
+
+    .market-filter-arrow {
+        font-size: 12px;
+        transition: transform 0.2s ease;
+    }
+
+    &:hover,
+    .market-filter.open & {
+        border-color: var(--color-primary, #ff69b4);
+    }
+
+    .market-filter.open & .market-filter-arrow {
+        transform: rotate(180deg);
+    }
+
+    &:is(.dark .market-filter-trigger) {
+        background-color: #222;
+        border-color: $border-dark;
+        color: #f3f4f6;
+
+        > i:first-child,
+        .market-filter-arrow {
+            color: #aaa;
+        }
+    }
+}
+
+.market-filter-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: rgba(127, 127, 127, 0.14);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+
+    &.update {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    &:is(.dark .market-filter-count) {
+        background: rgba(255, 255, 255, 0.1);
+
+        &.update {
+            background: #92400e;
+            color: #fef3c7;
+        }
+    }
+}
+
+.market-filter-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 100%;
+    display: grid;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid var(--border-color, #d9d9d9);
+    border-radius: 12px;
+    background: var(--background-color, #fff);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+    z-index: 5;
+
+    &:is(.dark .market-filter-menu) {
+        background-color: #222;
+        border-color: $border-dark;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
+}
+
+.market-filter-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    width: 100%;
+    min-height: 36px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-color, #333);
+    font-size: 14px;
+    cursor: pointer;
+    text-align: left;
+    white-space: nowrap;
+    transition: background 0.2s ease, color 0.2s ease;
+
+    &:hover {
+        background: rgba(127, 127, 127, 0.12);
+    }
+
+    &.active {
+        color: var(--color-primary, #ff69b4);
+        background: var(--color-primary-light, rgba(127, 127, 127, 0.12));
+        font-weight: 600;
+    }
+
+    &:is(.dark .market-filter-option) {
+        color: #f3f4f6;
+
+        &:hover,
+        &.active {
+            background: rgba(var(--primary-color-rgb, 127, 127, 127), 0.18);
+        }
+    }
+}
+
+.market-filter-menu-enter-active,
+.market-filter-menu-leave-active {
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.market-filter-menu-enter-from,
+.market-filter-menu-leave-to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
 }
 
 .extension-btn {

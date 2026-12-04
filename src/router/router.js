@@ -14,6 +14,7 @@ import CloudDrive from '@/views/CloudDrive.vue';
 import LocalMusic from '@/views/LocalMusic.vue';
 import VideoPlayer from '@/views/VideoPlayer.vue';
 import Recognize from '@/views/Recognize.vue';
+import Radio from '@/views/Radio.vue';
 import { MoeAuthStore } from '@/stores/store';
 
 
@@ -25,6 +26,7 @@ const routes = [
             { path: '', name: 'Index', component: Home },
             { path: '/share', name: 'Share', component: Home },
             { path: '/discover', name: 'Discover', component: Discover },
+            { path: '/radio', name: 'Radio', component: Radio },
             { path: '/library', name: 'Library', component: Library, meta: { requiresAuth: true } },
             { path: '/login', name: 'Login', component: Login },
             { path: '/settings', name: 'Settings', component: Settings },

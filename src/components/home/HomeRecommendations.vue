@@ -8,7 +8,7 @@
             <Transition name="recommend-style" mode="out-in">
                 <div v-if="recommendCardStyle === 'image'" key="image" class="recommendations-layout">
                     <div class="recommend-card gradient-background">
-                        <div class="radio-card">
+                        <div class="radio-card" title="MoeKoe Radio" @click="goToRadio">
                             <div class="radio-left">
                                 <div class="disc-container">
                                     <img :src="`./assets/images/home/hutao1.png`" class="radio-disc">
@@ -21,13 +21,13 @@
                                         <div class="bar"></div>
                                     </div>
                                 </div>
-                                <div class="play-button" @click="playFM"></div>
+                                <div class="play-button" @click.stop="playFM"></div>
                             </div>
                             <div class="radio-content gradient-background">
                                 <div class="radio-title">
                                     <span class="heart-icon">💖</span>
                                     MoeKoe Radio
-                                    <span class="shuffle-icon" @click="toggleMode">{{ modeIcon }}</span>
+                                    <span class="shuffle-icon" @click.stop="toggleMode">{{ modeIcon }}</span>
                                 </div>
                                 <div class="radio-subtitle">{{ radioSubtitle }}</div>
                             </div>
@@ -63,9 +63,10 @@
                 </div>
 
                 <div v-else key="icon" class="recommendations-layout icon-recommendations">
-                    <div class="recommend-card icon-recommend-card radio-icon-card">
+                    <div class="recommend-card icon-recommend-card radio-icon-card" title="MoeKoe Radio"
+                        @click="goToRadio">
                         <div class="icon-card-main">
-                            <button class="icon-play-button" type="button" @click="playFM">
+                            <button class="icon-play-button" type="button" @click.stop="playFM">
                                 <i class="fas fa-play"></i>
                             </button>
                             <div class="icon-card-copy">
@@ -121,11 +122,18 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
 import { get } from '../../utils/request';
 
 const props = defineProps({
     playerControl: Object
 });
+
+const router = useRouter();
+
+const goToRadio = () => {
+    router.push('/radio');
+};
 
 const RECOMMEND_CARD_STYLE_KEY = 'homeRecommendCardStyle';
 const recommendCardStyle = ref(localStorage.getItem(RECOMMEND_CARD_STYLE_KEY) === 'icon' ? 'icon' : 'image');
@@ -431,6 +439,10 @@ const playFM = async (event) => {
     background: linear-gradient(135deg, var(--primary-color), #8bdc6f);
 }
 
+.radio-icon-card {
+    cursor: pointer;
+}
+
 .icon-card-eyebrow {
     display: flex;
     align-items: center;
@@ -462,6 +474,7 @@ const playFM = async (event) => {
     flex-direction: column;
     align-items: center;
     border-radius: 15px;
+    cursor: pointer;
 }
 
 .radio-left {

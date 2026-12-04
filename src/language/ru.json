@@ -322,5 +322,19 @@
   "fen-xiang-ge-qu": "Поделиться",
   "qie-huan-dao-yin-yi": "Показать транслитерацию",
   "qie-huan-dao-fan-yi": "Показать перевод",
-  "wei-zhi-cuo-wu": "Неизвестная ошибка"
+  "wei-zhi-cuo-wu": "Неизвестная ошибка",
+  "dian-tai": "Радио",
+  "si-ren-fm": "Персональное FM",
+  "tui-jian-dian-tai": "Рекомендуемые станции",
+  "quan-bu-dian-tai": "Все станции",
+  "huan-yi-pi": "Обновить",
+  "dian-tai-deng-lu-ti-shi": "Войдите, чтобы слушать персональное FM",
+  "dian-tai-zan-wu-ge-qu": "На этой станции нет песен",
+  "gen-ju-ting-ge-xi-hao-tui-jian": "Рекомендации на основе ваших вкусов",
+  "shou-cang-de-dian-tai": "Избранные станции",
+  "shou-cang-dian-tai": "В избранное",
+  "ji-xu-shou-ting": "Продолжить прослушивание",
+  "bu-xi-huan": "Не нравится",
+  "yi-biao-ji-bu-xi-huan": "Отмечено как «не нравится»",
+  "cao-zuo-shi-bai": "Не удалось выполнить"
 }

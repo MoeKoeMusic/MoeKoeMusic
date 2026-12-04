@@ -333,6 +333,23 @@
   "shi-zhong-kai-qi": "始终开启",
   "shi-zhong-guan-bi": "始终关闭",
   "fu-zhi": "复制",
+<<<<<<< HEAD
   "mini-player": "迷你播放器",
   "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器打开时隐藏窗口"
+=======
+  "dian-tai": "电台",
+  "si-ren-fm": "私人FM",
+  "tui-jian-dian-tai": "推荐电台",
+  "quan-bu-dian-tai": "全部电台",
+  "huan-yi-pi": "换一批",
+  "dian-tai-deng-lu-ti-shi": "登录后可收听私人电台",
+  "dian-tai-zan-wu-ge-qu": "该电台暂无歌曲",
+  "gen-ju-ting-ge-xi-hao-tui-jian": "根据你的听歌喜好推荐",
+  "shou-cang-de-dian-tai": "收藏的电台",
+  "shou-cang-dian-tai": "收藏电台",
+  "ji-xu-shou-ting": "继续收听",
+  "bu-xi-huan": "不喜欢",
+  "yi-biao-ji-bu-xi-huan": "已标记不喜欢",
+  "cao-zuo-shi-bai": "操作失败"
+>>>>>>> de56204 (feat:integrated personal fm)
 }

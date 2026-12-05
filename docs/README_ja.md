@@ -193,15 +193,15 @@ Releases ページにご自身のデバイスに合うインストーラーが�
 #### 1. macOS プラットフォーム向けのパッケージ
    - ユニバーサルな macOS パッケージ（Intel と Apple Silicon のデュアルアーキテクチャ）：
    ```
-   pnpm run electron:build -- --mac --universal
+   pnpm run electron:build --mac --universal
    ```
    - Intel アーキテクチャのみ：
    ```
-   pnpm run electron:build -- --mac --x64
+   pnpm run electron:build --mac --x64
    ```
    - Apple Silicon アーキテクチャのみ：
    ```
-   pnpm run electron:build -- --mac --arm64
+   pnpm run electron:build --mac --arm64
    ```
 
 
@@ -209,11 +209,11 @@ Releases ページにご自身のデバイスに合うインストーラーが�
 
    - デフォルトの NSIS インストーラー（ほとんどの Windows ユーザーに適しています）：
    ```
-   pnpm run electron:build -- --win
+   pnpm run electron:build --win
    ```
    - Windows 用の EXE ファイルと Squirrel インストーラーを作成：
    ```
-   pnpm run electron:build -- --win --ia32 --x64 --arm64 --target squirrel
+   pnpm run electron:build --win --ia32 --x64 --arm64 --target squirrel
    ```
        - `--ia32` は 32 ビット Windows アーキテクチャです。
        - `--x64` は 64 ビット Windows アーキテクチャです。
@@ -221,36 +221,32 @@ Releases ページにご自身のデバイスに合うインストーラーが�
 
    - Windows 用のポータブル EXE ファイルを生成（インストール不要）：
    ```
-   pnpm run electron:build -- --win --portable
+   pnpm run electron:build --win --portable
    ```
 #### 3. Linux プラットフォーム向けのパッケージ
-   - デフォルトの AppImage 形式（ほとんどの Linux ディストリビューションに適しています）：
+   - AppImage（ほとんどの Linux ディストリビューションに適しています）：
 
    ```
-   pnpm run electron:build -- --linux
+   pnpm run electron:build --linux --target AppImage
    ```
    - snap（Ubuntu および snap をサポートするディストリビューション向け）：
    ```
-   pnpm run electron:build -- --linux --target snap
+   pnpm run electron:build --linux --target snap
    ```
    - deb（Debian／Ubuntu 系向け）：
    ```
-   pnpm run electron:build -- --linux --target deb
+   pnpm run electron:build --linux --target deb
    ```
    - rpm（Red Hat／Fedora 系向け）：
    ```
-   pnpm run electron:build -- --linux --target rpm
-   ```
-   - ARM64 アーキテクチャ（ARM v8 以上）： 
-   ```
-   pnpm run electron:build:linux-arm64
+   pnpm run electron:build --linux --target rpm
    ```
 
 #### 4. すべてのプラットフォーム向けのパッケージ
 
   Windows、macOS、Linux のインストーラーを同時に生成する必要がある場合は、以下のコマンドを使用できます：
   ```
-  pnpm run electron:build -- -mwl
+  pnpm run electron:build -mwl
   ```
 
 #### 5. カスタムビルド設定

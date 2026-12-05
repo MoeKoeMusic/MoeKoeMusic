@@ -193,15 +193,15 @@ Release 페이지에서 자신의 기기에 맞는 설치 파일을 찾지 못�
 #### 1. macOS 플랫폼 패키징
    - 범용 macOS 패키지(Intel 및 Apple Silicon 듀얼 아키텍처):
    ```
-   pnpm run electron:build -- --mac --universal
+   pnpm run electron:build --mac --universal
    ```
    - Intel 아키텍처만:
    ```
-   pnpm run electron:build -- --mac --x64
+   pnpm run electron:build --mac --x64
    ```
    - Apple Silicon 아키텍처만:
    ```
-   pnpm run electron:build -- --mac --arm64
+   pnpm run electron:build --mac --arm64
    ```
 
 
@@ -209,11 +209,11 @@ Release 페이지에서 자신의 기기에 맞는 설치 파일을 찾지 못�
 
    - 기본 NSIS 설치 파일(대부분의 Windows 사용자에게 적합):
    ```
-   pnpm run electron:build -- --win
+   pnpm run electron:build --win
    ```
    - Windows용 EXE 파일과 Squirrel 설치 파일 생성:
    ```
-   pnpm run electron:build -- --win --ia32 --x64 --arm64 --target squirrel
+   pnpm run electron:build --win --ia32 --x64 --arm64 --target squirrel
    ```
        - `--ia32`는 32비트 Windows 아키텍처입니다.
        - `--x64`는 64비트 Windows 아키텍처입니다.
@@ -221,36 +221,32 @@ Release 페이지에서 자신의 기기에 맞는 설치 파일을 찾지 못�
 
    - Windows용 포터블 EXE 파일 생성(설치 불필요):
    ```
-   pnpm run electron:build -- --win --portable
+   pnpm run electron:build --win --portable
    ```
 #### 3. Linux 플랫폼 패키징
-   - 기본 AppImage 형식(대부분의 Linux 배포판에 적합):
+   - AppImage 형식(대부분의 Linux 배포판에 적합):
 
    ```
-   pnpm run electron:build -- --linux
+   pnpm run electron:build --linux --target AppImage
    ```
    - snap(Ubuntu 및 snap을 지원하는 배포판용):
    ```
-   pnpm run electron:build -- --linux --target snap
+   pnpm run electron:build --linux --target snap
    ```
    - deb(Debian/Ubuntu 계열용):
    ```
-   pnpm run electron:build -- --linux --target deb
+   pnpm run electron:build --linux --target deb
    ```
    - rpm(Red Hat/Fedora 계열용):
    ```
-   pnpm run electron:build -- --linux --target rpm
-   ```
-   - ARM64 아키텍처(ARM v8+): 
-   ```
-   pnpm run electron:build:linux-arm64
+   pnpm run electron:build --linux --target rpm
    ```
 
 #### 4. 모든 플랫폼 패키징
 
   Windows, macOS, Linux용 설치 파일을 동시에 생성해야 한다면 다음 명령을 사용할 수 있습니다:
   ```
-  pnpm run electron:build -- -mwl
+  pnpm run electron:build -mwl
   ```
 
 #### 5. 사용자 지정 빌드 설정

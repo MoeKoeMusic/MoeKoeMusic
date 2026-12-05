@@ -193,15 +193,15 @@ If you can't find an installer suitable for your device on the Releases page, yo
 #### 1. Packaging for the macOS platform
    - Universal macOS package (Intel and Apple Silicon, both architectures):
    ```
-   pnpm run electron:build -- --mac --universal
+   pnpm run electron:build --mac --universal
    ```
    - Intel architecture only:
    ```
-   pnpm run electron:build -- --mac --x64
+   pnpm run electron:build --mac --x64
    ```
    - Apple Silicon architecture only:
    ```
-   pnpm run electron:build -- --mac --arm64
+   pnpm run electron:build --mac --arm64
    ```
 
 
@@ -209,11 +209,11 @@ If you can't find an installer suitable for your device on the Releases page, yo
 
    - Default NSIS installer (suitable for most Windows users):
    ```
-   pnpm run electron:build -- --win
+   pnpm run electron:build --win
    ```
    - Create EXE files and Squirrel installers for Windows:
    ```
-   pnpm run electron:build -- --win --ia32 --x64 --arm64 --target squirrel
+   pnpm run electron:build --win --ia32 --x64 --arm64 --target squirrel
    ```
        - `--ia32` targets 32-bit Windows.
        - `--x64` targets 64-bit Windows.
@@ -221,36 +221,31 @@ If you can't find an installer suitable for your device on the Releases page, yo
 
    - Generate a portable EXE for Windows (no installation required):
    ```
-   pnpm run electron:build -- --win --portable
+   pnpm run electron:build --win --portable
    ```
 #### 3. Packaging for the Linux platform
-   - Default AppImage format (suitable for most Linux distributions):
-
+   - AppImage format (suitable for most Linux distributions):
    ```
-   pnpm run electron:build -- --linux
+   pnpm run electron:build --linux --target AppImage
    ```
    - snap (for Ubuntu and distributions that support snap):
    ```
-   pnpm run electron:build -- --linux --target snap
+   pnpm run electron:build --linux --target snap
    ```
    - deb (for the Debian/Ubuntu family):
    ```
-   pnpm run electron:build -- --linux --target deb
+   pnpm run electron:build --linux --target deb
    ```
    - rpm (for the Red Hat/Fedora family):
    ```
-   pnpm run electron:build -- --linux --target rpm
-   ```
-   - ARM64 architecture (ARM v8+):
-   ```
-   pnpm run electron:build:linux-arm64
+   pnpm run electron:build --linux --target rpm
    ```
 
 #### 4. Packaging for all platforms
 
   If you need to generate installers for Windows, macOS and Linux at the same time, you can use the following command:
   ```
-  pnpm run electron:build -- -mwl
+  pnpm run electron:build -mwl
   ```
 
 #### 5. Custom build settings

@@ -193,15 +193,15 @@ pnpm run electron:build:macos # [по умолчанию обе архитект
 #### 1. Сборка для платформы macOS
    - Универсальный пакет macOS (архитектуры Intel и Apple Silicon):
    ```
-   pnpm run electron:build -- --mac --universal
+   pnpm run electron:build --mac --universal
    ```
    - Только архитектура Intel:
    ```
-   pnpm run electron:build -- --mac --x64
+   pnpm run electron:build --mac --x64
    ```
    - Только архитектура Apple Silicon:
    ```
-   pnpm run electron:build -- --mac --arm64
+   pnpm run electron:build --mac --arm64
    ```
 
 
@@ -209,11 +209,11 @@ pnpm run electron:build:macos # [по умолчанию обе архитект
 
    - Установщик NSIS по умолчанию (подходит большинству пользователей Windows):
    ```
-   pnpm run electron:build -- --win
+   pnpm run electron:build --win
    ```
    - Создание EXE-файлов и установщиков Squirrel для Windows:
    ```
-   pnpm run electron:build -- --win --ia32 --x64 --arm64 --target squirrel
+   pnpm run electron:build --win --ia32 --x64 --arm64 --target squirrel
    ```
        - `--ia32` — 32-битная архитектура Windows.
        - `--x64` — 64-битная архитектура Windows.
@@ -221,36 +221,31 @@ pnpm run electron:build:macos # [по умолчанию обе архитект
 
    - Создание портативного EXE-файла для Windows (без установки):
    ```
-   pnpm run electron:build -- --win --portable
+   pnpm run electron:build --win --portable
    ```
 #### 3. Сборка для платформы Linux
-   - Формат AppImage по умолчанию (подходит большинству дистрибутивов Linux):
-
+   - AppImage (подходит большинству дистрибутивов Linux):
    ```
-   pnpm run electron:build -- --linux
+   pnpm run electron:build --linux --target AppImage
    ```
    - snap (для Ubuntu и дистрибутивов с поддержкой snap):
    ```
-   pnpm run electron:build -- --linux --target snap
+   pnpm run electron:build --linux --target snap
    ```
    - deb (для семейства Debian/Ubuntu):
    ```
-   pnpm run electron:build -- --linux --target deb
+   pnpm run electron:build --linux --target deb
    ```
    - rpm (для семейства Red Hat/Fedora):
    ```
-   pnpm run electron:build -- --linux --target rpm
-   ```
-   - Архитектура ARM64 (ARM v8+): 
-   ```
-   pnpm run electron:build:linux-arm64
+   pnpm run electron:build --linux --target rpm
    ```
 
 #### 4. Сборка для всех платформ
 
   Если нужно одновременно создать установщики для Windows, macOS и Linux, используйте следующую команду:
   ```
-  pnpm run electron:build -- -mwl
+  pnpm run electron:build -mwl
   ```
 
 #### 5. Пользовательские настройки сборки

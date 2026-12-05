@@ -220,6 +220,9 @@
                 <button title="切换主窗口" id="toggle-mini-player">
                     <i class="fas fa-expand"></i>
                 </button>
+                <button title="桌面歌词" id="toggle-desktop-lyrics">
+                    <i class="fas">词</i>
+                </button>
             </span>
             <div class="progress-bar">
                 <div class="progress-track"><div id="progress"></div></div> -
@@ -235,6 +238,7 @@
         const prevBtn = document.getElementById('prev-track');
         const nextBtn = document.getElementById('next-track');
         const toggleBtn = document.getElementById('toggle-mini-player');
+        const desktopLyricsBtn = document.getElementById('toggle-desktop-lyrics');
         const titleEl = document.getElementById('title');
         const authorEl = document.getElementById('author');
         const progressEl = document.getElementById('progress');
@@ -244,10 +248,21 @@
 
         const sendAction = (action) => window.electron?.ipcRenderer.send('desktop-lyrics-action', action);
 
+        const toggleDesktopLyrics = () => {
+            let savedConfig = JSON.parse(localStorage.getItem('settings')) || {};
+            if(!savedConfig?.desktopLyrics) savedConfig.desktopLyrics = 'off';
+            let action = savedConfig?.desktopLyrics === 'off' ? 'display-lyrics' : 'close-lyrics';
+            window.electron?.ipcRenderer.send('desktop-lyrics-action', action);
+            savedConfig.desktopLyrics = action === 'display-lyrics' ? 'on' : 'off';
+            localStorage.setItem('settings', JSON.stringify(savedConfig));
+            window.electron?.ipcRenderer.send('save-settings', JSON.parse(JSON.stringify(savedConfig)));
+        }
+
         playBtn?.addEventListener('click', () => sendAction('toggle-play'));
         prevBtn?.addEventListener('click', () => sendAction('previous-song'));
         nextBtn?.addEventListener('click', () => sendAction('next-song'));
         toggleBtn?.addEventListener('click', () => window.electronAPI?.toggleMiniPlayer());
+        desktopLyricsBtn?.addEventListener('click', toggleDesktopLyrics);
 
         const formatTime = (seconds) => {
             const safeSeconds = Math.max(0, Math.floor(Number(seconds) || 0));

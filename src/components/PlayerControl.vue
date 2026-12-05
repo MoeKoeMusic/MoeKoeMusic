@@ -62,7 +62,7 @@
             </div>
             <div class="extra-controls">
                 <button class="extra-btn" :title="t('mini-player')" v-if="isElectron()" @click="toggleMiniPlayer">
-                    <i class="fas fa-window-restore"></i>
+                    <i class="fas fa-compress"></i>
                 </button>
                 <button class="extra-btn" :title="t('zhuo-mian-ge-ci')" v-if="isElectron()" @click="desktopLyrics"><i
                         class="fas">词</i></button>

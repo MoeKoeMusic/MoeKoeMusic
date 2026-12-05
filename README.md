@@ -192,15 +192,15 @@ pnpm run electron:build:macos # [默认 macOS 双架构]
 #### 1. 打包 macOS 平台
    - 通用的 macOS 包（Intel 和 Apple Silicon 双架构）：
    ```
-   pnpm run electron:build -- --mac --universal
+   pnpm run electron:build --mac --universal
    ```
    - 仅 Intel 架构：
    ```
-   pnpm run electron:build -- --mac --x64
+   pnpm run electron:build --mac --x64
    ```
    - 仅 Apple Silicon 架构：
    ```
-   pnpm run electron:build -- --mac --arm64
+   pnpm run electron:build --mac --arm64
    ```
 
 
@@ -208,11 +208,11 @@ pnpm run electron:build:macos # [默认 macOS 双架构]
 
    - 默认 NSIS 安装包（适合大多数 Windows 用户）：
    ```
-   pnpm run electron:build -- --win
+   pnpm run electron:build --win
    ```
    - 为 Windows 创建 EXE 文件和 Squirrel 安装包：
    ```
-   pnpm run electron:build -- --win --ia32 --x64 --arm64 --target squirrel
+   pnpm run electron:build --win --ia32 --x64 --arm64 --target squirrel
    ```
        - --ia32 为 32 位 Windows 架构。
        - --x64 为 64 位 Windows 架构。
@@ -220,36 +220,31 @@ pnpm run electron:build:macos # [默认 macOS 双架构]
 
    - 为 Windows 生成便携式的 EXE 文件（免安装）：
    ```
-   pnpm run electron:build -- --win --portable
+   pnpm run electron:build --win --portable
    ```
 #### 3. 打包 Linux 平台
-   - 默认 AppImage 格式（适用于大多数 Linux 发行版）：
-
+   - AppImage 格式（适用于大多数 Linux 发行版）：
    ```
-   pnpm run electron:build -- --linux
+   pnpm run electron:build --linux --target AppImage
    ```
    - snap（适用于 Ubuntu 和支持 snap 的发行版）：
    ```
-   pnpm run electron:build -- --linux --target snap
+   pnpm run electron:build --linux --target snap
    ```
    - 	deb（适用于 Debian/Ubuntu 系列）：
    ```
-   pnpm run electron:build -- --linux --target deb
+   pnpm run electron:build --linux --target deb
    ```
    - rpm（适用于 Red Hat/Fedora 系列）：
    ```
-   pnpm run electron:build -- --linux --target rpm
-   ```
-   - ARM64架构(ARM v8+): 
-   ```
-   pnpm run electron:build:linux-arm64
+   pnpm run electron:build --linux --target rpm
    ```
 
 #### 4. 打包所有平台
 
   如果需要同时生成 Windows、macOS 和 Linux 的安装包，可以使用以下命令：
   ```
-  pnpm run electron:build -- -mwl
+  pnpm run electron:build -mwl
   ```
 
 #### 5. 自定义编译设置

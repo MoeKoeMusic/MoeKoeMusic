@@ -316,5 +316,9 @@
   "ji-xu-shou-ting": "続きを聴く",
   "bu-xi-huan": "この曲は嫌",
   "yi-biao-ji-bu-xi-huan": "「嫌」にマークしました",
-  "cao-zuo-shi-bai": "操作に失敗しました"
+  "cao-zuo-shi-bai": "操作に失敗しました",
+  "yi-bu-xi-huan": "嫌いな曲",
+  "qu-xiao-bu-xi-huan": "「嫌」を取り消す",
+  "yi-qu-xiao-bu-xi-huan": "「嫌」を取り消しました",
+  "ji-xu-shou-ting-heng-fu": "続きを聴くバナー"
 }

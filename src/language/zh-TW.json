@@ -325,6 +325,14 @@
   "ji-xu-shou-ting": "繼續收聽",
   "bu-xi-huan": "不喜歡",
   "yi-biao-ji-bu-xi-huan": "已標記不喜歡",
+<<<<<<< HEAD
   "cao-zuo-shi-bai": "操作失敗"
 >>>>>>> de56204 (feat:integrated personal fm)
+=======
+  "cao-zuo-shi-bai": "操作失敗",
+  "yi-bu-xi-huan": "已不喜歡",
+  "qu-xiao-bu-xi-huan": "取消不喜歡",
+  "yi-qu-xiao-bu-xi-huan": "已取消不喜歡",
+  "ji-xu-shou-ting-heng-fu": "繼續收聽橫幅"
+>>>>>>> c8a48af (optimize: 优化ui，操作逻辑和歌曲不喜欢操作)
 }

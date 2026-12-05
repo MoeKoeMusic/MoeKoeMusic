@@ -123,6 +123,17 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 label: '启动页'
             },
             {
+                key: 'showContinueBanner',
+                defaultValue: defaultSettings.showContinueBanner,
+                itemIcon: 'fas fa-broadcast-tower',
+                selectionTitle: t('ji-xu-shou-ting-heng-fu'),
+                options: [
+                    { displayText: t('da-kai'), value: 'on' },
+                    { displayText: t('guan-bi'), value: 'off' }
+                ],
+                label: t('ji-xu-shou-ting-heng-fu')
+            },
+            {
                 key: 'onboardingGuide',
                 itemIcon: 'fas fa-map',
                 label: '新手引导',

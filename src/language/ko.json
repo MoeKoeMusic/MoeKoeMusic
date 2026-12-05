@@ -316,5 +316,9 @@
   "ji-xu-shou-ting": "이어 듣기",
   "bu-xi-huan": "싫어요",
   "yi-biao-ji-bu-xi-huan": "싫어요로 표시했습니다",
-  "cao-zuo-shi-bai": "작업 실패"
+  "cao-zuo-shi-bai": "작업 실패",
+  "yi-bu-xi-huan": "싫어요한 곡",
+  "qu-xiao-bu-xi-huan": "싫어요 취소",
+  "yi-qu-xiao-bu-xi-huan": "싫어요를 취소했습니다",
+  "ji-xu-shou-ting-heng-fu": "이어 듣기 배너"
 }

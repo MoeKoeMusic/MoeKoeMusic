@@ -349,6 +349,14 @@
   "ji-xu-shou-ting": "Continue Listening",
   "bu-xi-huan": "Dislike",
   "yi-biao-ji-bu-xi-huan": "Marked as disliked",
+<<<<<<< HEAD
   "cao-zuo-shi-bai": "Operation failed"
 >>>>>>> de56204 (feat:integrated personal fm)
+=======
+  "cao-zuo-shi-bai": "Operation failed",
+  "yi-bu-xi-huan": "Disliked",
+  "qu-xiao-bu-xi-huan": "Undo Dislike",
+  "yi-qu-xiao-bu-xi-huan": "Dislike removed",
+  "ji-xu-shou-ting-heng-fu": "Continue Listening Banner"
+>>>>>>> c8a48af (optimize: 优化ui，操作逻辑和歌曲不喜欢操作)
 }

@@ -34,21 +34,43 @@
             </div>
         </section>
 
-        <div v-if="personalSongs.length" class="personal-song-panel">
-            <div v-for="song in personalSongs" :key="song.hash" class="personal-song-item"
-                @click="playPersonalSong(song)">
-                <img :src="song.cover" loading="lazy" alt="" @error="onCoverError">
-                <div class="personal-song-meta">
-                    <div class="personal-song-name">{{ song.name }}</div>
-                    <div class="personal-song-author">{{ song.author }}</div>
-                </div>
-                <button class="dislike-button" :title="$t('bu-xi-huan')" @click.stop="dislikePersonalSong(song)">
-                    <i class="fas fa-thumbs-down"></i>
+        <div v-if="personalSongs.length" class="personal-section">
+            <div class="personal-panel-header">
+                <span class="personal-panel-title">{{ $t('tui-jian-ge-qu') }}</span>
+                <button v-if="dislikedSongs.length" class="disliked-toggle" @click="showDisliked = !showDisliked">
+                    <span>{{ $t('yi-bu-xi-huan') }} ({{ dislikedSongs.length }})</span>
+                    <i :class="showDisliked ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"></i>
                 </button>
+            </div>
+            <div class="personal-song-panel">
+                <div v-for="song in personalSongs" :key="song.hash" class="personal-song-item"
+                    @click="playPersonalSong(song)">
+                    <img :src="song.cover" loading="lazy" alt="" @error="onCoverError">
+                    <div class="personal-song-meta">
+                        <div class="personal-song-name">{{ song.name }}</div>
+                        <div class="personal-song-author">{{ song.author }}</div>
+                    </div>
+                    <button class="dislike-button" :title="$t('bu-xi-huan')" @click.stop="dislikePersonalSong(song)">
+                        <i class="fas fa-thumbs-down"></i>
+                    </button>
+                </div>
+            </div>
+            <div v-if="showDisliked && dislikedSongs.length" class="disliked-list">
+                <div v-for="song in dislikedSongs" :key="`dis-${song.hash}`" class="disliked-item">
+                    <img :src="song.cover" loading="lazy" alt="" @error="onCoverError">
+                    <div class="disliked-meta">
+                        <div class="disliked-name">{{ song.name }}</div>
+                        <div class="disliked-author">{{ song.author }}</div>
+                    </div>
+                    <button class="restore-button" @click="restoreDislikedSong(song)">
+                        <i class="fas fa-undo-alt"></i>
+                        <span>{{ $t('qu-xiao-bu-xi-huan') }}</span>
+                    </button>
+                </div>
             </div>
         </div>
 
-        <section v-if="lastStation" class="continue-banner">
+        <section v-if="showContinueBanner" class="continue-banner">
             <img :src="lastStation.banner || lastStation.cover" class="continue-cover" alt=""
                 @error="onCoverError">
             <div class="continue-info">
@@ -58,6 +80,9 @@
             <button class="continue-play" @click="playRadio(lastStation)">
                 <i class="fas fa-play"></i>
                 <span>{{ $t('bo-fang') }}</span>
+            </button>
+            <button class="continue-close" :title="$t('guan-bi')" @click="dismissContinueBanner">
+                <i class="fas fa-times"></i>
             </button>
         </section>
 
@@ -147,23 +172,29 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import CommonSkeleton from '../components/CommonSkeleton.vue';
 import { MoeAuthStore } from '../stores/store';
 import { useMusicQueueStore } from '../stores/musicQueue';
 import {
+    addDislikedSong,
+    cancelDislikePersonalFmSong,
     dislikePersonalFmSong,
     fetchPersonalFm,
     fetchRadioClasses,
     fetchRadioSongs,
     fetchRecommendRadios,
+    loadDislikedSongs,
+    loadDismissedStationFmid,
     loadLastStation,
     loadRadioFavorites,
     mapFmSongToQueueItem,
     mapPersonalFmSongToQueueItem,
+    removeDislikedSong,
     resolveCoverUrl,
+    saveDismissedStationFmid,
     saveLastStation,
     saveRadioFavorites
 } from '../utils/radioApi';
@@ -186,8 +217,11 @@ const isLoadingFm = ref(false);
 const loadingFmid = ref(null);
 const favorites = ref(loadRadioFavorites());
 const lastStation = ref(loadLastStation());
+const dismissedFmid = ref(loadDismissedStationFmid());
 const personalSongs = ref([]);
 const personalBuffer = ref([]);
+const dislikedSongs = ref(loadDislikedSongs());
+const showDisliked = ref(false);
 
 // /personal/fm 每批固定返回 5 首；私人FM网格固定 4 列，
 // 不足一行的尾歌进入缓冲、随下一批优先展示，保证列表始终是 4 的倍数
@@ -210,6 +244,29 @@ const activeCategory = computed(() =>
 );
 const activeCategoryRadios = computed(() => activeCategory.value?.fmlist || []);
 
+// 「继续收听」横幅总开关（设置 → 界面，默认开）
+const readBannerSetting = () => {
+    try {
+        const settings = JSON.parse(localStorage.getItem('settings'));
+        return settings?.showContinueBanner !== 'off';
+    } catch (error) {
+        return true;
+    }
+};
+const bannerSettingEnabled = ref(readBannerSetting());
+
+const handleSettingsChange = (event) => {
+    const value = event?.detail?.settings?.showContinueBanner;
+    bannerSettingEnabled.value = value !== 'off';
+};
+
+// 「继续收听」横幅：被关闭的电台不再提示（收听别家电台时自然恢复）
+const showContinueBanner = computed(() =>
+    bannerSettingEnabled.value &&
+    !!lastStation.value &&
+    dismissedFmid.value !== String(lastStation.value.fmid)
+);
+
 const normalizeRadios = (radios) => radios.map(radio => ({
     ...radio,
     // 电台封面 imgurl 含 {size} 占位符，必须用合法尺寸替换
@@ -218,6 +275,13 @@ const normalizeRadios = (radios) => radios.map(radio => ({
 
 const onCoverError = (event) => {
     event.target.src = './assets/images/ico.png';
+};
+
+// 关闭「继续收听」横幅：按电台 fmid 持久记忆
+const dismissContinueBanner = () => {
+    if (!lastStation.value) return;
+    dismissedFmid.value = String(lastStation.value.fmid);
+    saveDismissedStationFmid(dismissedFmid.value);
 };
 
 // 收藏电台（沿用插件行为：置顶插入 + localStorage 持久化）
@@ -260,19 +324,52 @@ const playPersonalSong = async (song) => {
     await props.playerControl.addSongToQueue(song.hash, song.name, song.cover, song.author);
 };
 
-// 「不喜欢」：garbage 上报 + 从推荐列表与客户端播放队列中同步移除
+// 不喜欢后从缓冲补位（并同步进客户端队列），维持列表为 4 的倍数
+const refillPersonalFromBuffer = () => {
+    const remainder = personalSongs.value.length % PERSONAL_GRID_COLS;
+    const need = (PERSONAL_GRID_COLS - remainder) % PERSONAL_GRID_COLS;
+    if (!need || !personalBuffer.value.length) return;
+    const taken = personalBuffer.value.splice(0, need);
+    personalSongs.value = [...personalSongs.value, ...taken];
+    const baseId = musicQueueStore.queue.length;
+    const queueAppend = taken.map((item, index) => ({
+        id: baseId + index + 1,
+        hash: item.hash,
+        name: item.name,
+        img: item.cover,
+        author: item.author,
+        timeLength: item.timelen
+    }));
+    musicQueueStore.setQueue([...musicQueueStore.queue, ...queueAppend]);
+};
+
+// 「不喜欢」：garbage 上报 + 记入本地黑名单 + 从推荐列表与客户端播放队列中同步移除
 const dislikePersonalSong = async (song) => {
     try {
         await dislikePersonalFmSong(song.hash);
+        dislikedSongs.value = addDislikedSong(song);
         personalSongs.value = personalSongs.value.filter(item => item.hash !== song.hash);
         personalBuffer.value = personalBuffer.value.filter(item => item.hash !== song.hash);
         const queueIndex = musicQueueStore.queue.findIndex(item => item.hash === song.hash);
         if (queueIndex !== -1) {
             musicQueueStore.removeSong(queueIndex);
         }
+        refillPersonalFromBuffer();
         $message.success(t('yi-biao-ji-bu-xi-huan'));
     } catch (error) {
         console.error('标记不喜欢失败:', error);
+        $message.error(t('cao-zuo-shi-bai'));
+    }
+};
+
+// 「取消不喜欢」：cancel_garbage 上报，成功才移出本地黑名单
+const restoreDislikedSong = async (song) => {
+    try {
+        await cancelDislikePersonalFmSong(song.hash);
+        dislikedSongs.value = removeDislikedSong(song.hash);
+        $message.success(t('yi-qu-xiao-bu-xi-huan'));
+    } catch (error) {
+        console.error('取消不喜欢失败:', error);
         $message.error(t('cao-zuo-shi-bai'));
     }
 };
@@ -309,7 +406,12 @@ const playPersonalFm = async (append) => {
     isLoadingFm.value = true;
     try {
         const songs = await fetchPersonalFm();
-        const queueItems = songs.map(mapPersonalFmSongToQueueItem).filter(item => item.hash);
+        // 本地黑名单过滤（与服务器 garbage 双保险）
+        const blacklisted = new Set(dislikedSongs.value.map(item => item.hash));
+        const queueItems = songs
+            .filter(song => !blacklisted.has(song.hash))
+            .map(mapPersonalFmSongToQueueItem)
+            .filter(item => item.hash);
         if (!queueItems.length) {
             $message.warning(t('dian-tai-zan-wu-ge-qu'));
             return;
@@ -369,6 +471,11 @@ const loadRadioClasses = async () => {
 onMounted(() => {
     loadRecommendRadios();
     loadRadioClasses();
+    window.addEventListener('settings-change', handleSettingsChange);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('settings-change', handleSettingsChange);
 });
 </script>
 
@@ -668,11 +775,123 @@ onMounted(() => {
     }
 }
 
+.personal-section {
+    margin: -16px 0 40px;
+}
+
+.personal-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 12px;
+}
+
+.personal-panel-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--radio-name-color);
+}
+
+.disliked-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid var(--radio-tab-border);
+    border-radius: 16px;
+    background: var(--radio-tab-bg);
+    color: var(--radio-muted-color);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+        color: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+}
+
 .personal-song-panel {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    /* minmax(0,1fr) 而非 1fr：裸 1fr 的轨道最小值为内容 min-content，
+       长歌名（nowrap）会把轨道撑爆导致横向溢出撕裂 */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
-    margin: -16px 0 40px;
+}
+
+.disliked-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--radio-tab-bg);
+}
+
+.disliked-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--radio-card-bg);
+    border: 1px solid var(--radio-card-border);
+    min-width: 0;
+
+    img {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex: 0 0 auto;
+        opacity: 0.6;
+    }
+}
+
+.disliked-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.disliked-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--radio-muted-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-decoration: line-through;
+}
+
+.disliked-author {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--radio-muted-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.7;
+}
+
+.restore-button {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid var(--radio-tab-border);
+    border-radius: 16px;
+    background: transparent;
+    color: var(--radio-muted-color);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+        color: var(--primary-color);
+        border-color: var(--primary-color);
+    }
 }
 
 .personal-song-item {
@@ -685,6 +904,7 @@ onMounted(() => {
     border: 1px solid var(--radio-card-border);
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+    min-width: 0;
 
     &:hover {
         transform: translateY(-2px);
@@ -749,6 +969,7 @@ onMounted(() => {
 }
 
 .continue-banner {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 20px;
@@ -805,6 +1026,29 @@ onMounted(() => {
             box-shadow: 0 8px 18px rgba(var(--primary-color-rgb), 0.35);
         }
     }
+
+    .continue-close {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--radio-muted-color);
+        font-size: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+
+        &:hover {
+            background: var(--hover-color);
+            color: var(--radio-name-color);
+        }
+    }
 }
 
 .fav-button {
@@ -856,13 +1100,13 @@ onMounted(() => {
 
 @media (max-width: 1024px) {
     .personal-song-panel {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 480px) {
     .personal-song-panel {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 

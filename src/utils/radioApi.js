@@ -113,6 +113,49 @@ export const dislikePersonalFmSong = async (hash) => {
     return true;
 };
 
+// /personal/fm?action=cancel_garbage — 取消「不喜欢」（需要登录态）
+export const cancelDislikePersonalFmSong = async (hash) => {
+    const response = await get('/personal/fm', {
+        action: 'cancel_garbage',
+        hash
+    });
+    if (response?.status !== 1) {
+        throw new Error(response?.error_msg || 'cancel dislike failed');
+    }
+    return true;
+};
+
+// 「不喜欢」黑名单（本地持久化）：拉歌时本地过滤 + 提供「取消不喜欢」恢复入口
+const DISLIKED_KEY = 'radio-disliked';
+const DISLIKED_MAX = 100;
+
+export const loadDislikedSongs = () => {
+    try {
+        const list = JSON.parse(localStorage.getItem(DISLIKED_KEY));
+        return Array.isArray(list) ? list.filter(item => item && item.hash) : [];
+    } catch (error) {
+        return [];
+    }
+};
+
+export const addDislikedSong = (song) => {
+    const list = [{
+        hash: song.hash,
+        name: song.name,
+        author: song.author,
+        cover: song.cover,
+        dislikedAt: Date.now()
+    }, ...loadDislikedSongs().filter(item => item.hash !== song.hash)].slice(0, DISLIKED_MAX);
+    localStorage.setItem(DISLIKED_KEY, JSON.stringify(list));
+    return list;
+};
+
+export const removeDislikedSong = (hash) => {
+    const list = loadDislikedSongs().filter(item => item.hash !== hash);
+    localStorage.setItem(DISLIKED_KEY, JSON.stringify(list));
+    return list;
+};
+
 // 收藏电台（沿用插件 radio-favorites 键名，持久化到 localStorage）
 const FAVORITES_KEY = 'radio-favorites';
 const LAST_STATION_KEY = 'radio-last-station';
@@ -142,4 +185,24 @@ export const loadLastStation = () => {
 
 export const saveLastStation = (station) => {
     localStorage.setItem(LAST_STATION_KEY, JSON.stringify(station));
+    // 重新收听视为新的意图：重置「继续收听」横幅的关闭记忆（后悔药路径——
+    // 用户关闭横幅后若又想恢复，只需再播一次该电台）
+    localStorage.removeItem(DISMISSED_KEY);
+};
+
+// 「继续收听」横幅的关闭记忆：按电台 fmid 记住，
+// 关闭后不再提示该电台；收听别家电台时新横幅自然出现
+const DISMISSED_KEY = 'radio-continue-dismissed';
+
+export const loadDismissedStationFmid = () => {
+    try {
+        const fmid = JSON.parse(localStorage.getItem(DISMISSED_KEY));
+        return fmid ? String(fmid) : null;
+    } catch (error) {
+        return null;
+    }
+};
+
+export const saveDismissedStationFmid = (fmid) => {
+    localStorage.setItem(DISMISSED_KEY, JSON.stringify(String(fmid)));
 };

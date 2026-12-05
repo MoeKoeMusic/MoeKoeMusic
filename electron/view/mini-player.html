@@ -110,7 +110,6 @@
             height: 100%;
             box-sizing: border-box;
             overflow: hidden;
-            border-left: 4px solid var(--primary-color);
             border-radius: 8px;
             color: var(--primary-color);
             background-color: var(--background-color);
@@ -121,6 +120,13 @@
             gap: 8px;
             padding-right: 8px;
             justify-content: space-between;
+        }
+        /** 边框和贴边方向相反 */
+        .mini-player[data-side="left"] {
+            border-right: 4px solid var(--primary-color);
+        }
+        .mini-player[data-side="right"] {
+            border-left: 4px solid var(--primary-color);
         }
 
         .song-cover {
@@ -191,7 +197,7 @@
 </head>
 
 <body>
-    <div class="mini-player">
+    <div id="main" class="mini-player" data-side="left">
         <div class="song-cover">
             <img id="cover" alt="cover" src="https://music.moekoe.cn/logo.png" />
         </div>
@@ -223,6 +229,7 @@
     </div>
     <script type="text/javascript">
     (() => {
+        const mainEl = document.getElementById('main');
         const coverEl = document.getElementById('cover');
         const playBtn = document.getElementById('toggle-play-pause');
         const prevBtn = document.getElementById('prev-track');
@@ -253,8 +260,13 @@
             playBtn.title = isPlaying? '暂停': '播放';
             playBtn.lastElementChild.className = `fas fa-${isPlaying? 'pause': 'play'}`;
         }
+        const toggleSide = (side) => {
+            if(side === null) side = 'left';
+            mainEl.dataset.side = side;
+        }
 
         window.electron?.ipcRenderer.on('playing-status', (_, playing) => togglePlaying(!!playing));
+        window.electron?.ipcRenderer.on('side-changed', (_, side) => toggleSide(side));
 
         const onCurrentSongChange = (newSong) => {
             if(!newSong) return;

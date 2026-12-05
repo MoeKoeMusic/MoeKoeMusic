@@ -234,6 +234,7 @@ const handleMoved = (win) => {
         dockState.shownX = computeShownX(win, side);
         dockState.hidden = false;
         persistPosition(win);
+        win.webContents.send('side-changed', side); // 通知窗口更新边框位置
         animateX(win, dockState.shownX, () => evaluate(win));
     }, MOVE_SETTLE);
 };

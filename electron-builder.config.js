@@ -6,7 +6,6 @@ export default {
         repo: 'MoeKoeMusic'
     },
     compression: 'normal',
-    fileOptions: {
         files: [
             'dist/**/*',
             'electron/**/*',
@@ -25,7 +24,7 @@ export default {
                 to: 'assets'
             }
         ]
-    },
+    ,
     appId: 'cn.MoeKoe.Music',
     productName: 'MoeKoe Music',
     copyright: '© 2024 MoeKoe',
@@ -50,7 +49,6 @@ export default {
             }
         ],
         artifactName: 'MoeKoe_Music_Setup_v${version}-${arch}.${ext}',
-        sign: false,
         verifyUpdateCodeSignature: false
     },
     nsis: {
@@ -85,7 +83,9 @@ export default {
                 target: 'zip'
             }
         ],
-        artifactName: 'MoeKoe_Music_v${version}-${arch}.${ext}'
+        artifactName: 'MoeKoe_Music_v${version}-${arch}.${ext}',
+        identity: null,
+        x64ArchFiles: '*'
     },
     dmg: {
         sign: false

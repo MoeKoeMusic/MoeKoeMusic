@@ -358,6 +358,11 @@
   "yi-bu-xi-huan": "已不喜欢",
   "qu-xiao-bu-xi-huan": "取消不喜欢",
   "yi-qu-xiao-bu-xi-huan": "已取消不喜欢",
+<<<<<<< HEAD
   "ji-xu-shou-ting-heng-fu": "继续收听横幅"
 >>>>>>> c8a48af (optimize: 优化ui，操作逻辑和歌曲不喜欢操作)
+=======
+  "ji-xu-shou-ting-heng-fu": "继续收听横幅",
+  "dian-tai-xu-bo-ting-zhi": "私人FM自动续播已停止，可点击「换一批」继续"
+>>>>>>> b32335c (feat:fm自动补流)
 }

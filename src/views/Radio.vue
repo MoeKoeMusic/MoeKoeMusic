@@ -178,6 +178,7 @@ import { useI18n } from 'vue-i18n';
 import CommonSkeleton from '../components/CommonSkeleton.vue';
 import { MoeAuthStore } from '../stores/store';
 import { useMusicQueueStore } from '../stores/musicQueue';
+import { usePersonalFmStream } from '../composables/usePersonalFmStream';
 import {
     addDislikedSong,
     cancelDislikePersonalFmSong,
@@ -222,6 +223,8 @@ const personalSongs = ref([]);
 const personalBuffer = ref([]);
 const dislikedSongs = ref(loadDislikedSongs());
 const showDisliked = ref(false);
+// 上次响应的 cur_mark：后续 play/click_red 请求需回传（贴近原版客户端）
+const lastCurMark = ref(null);
 
 // /personal/fm 每批固定返回 5 首；私人FM网格固定 4 列，
 // 不足一行的尾歌进入缓冲、随下一批优先展示，保证列表始终是 4 的倍数
@@ -322,6 +325,8 @@ const playPersonalSong = async (song) => {
         timeLength: item.timelen
     })));
     await props.playerControl.addSongToQueue(song.hash, song.name, song.cover, song.author);
+    fmStream.noteExternalFetch();
+    fmStream.start();
 };
 
 // 不喜欢后从缓冲补位（并同步进客户端队列），维持列表为 4 的倍数
@@ -374,9 +379,77 @@ const restoreDislikedSong = async (song) => {
     }
 };
 
+// 一期补流：拉新歌 → 队列整队追加（播放连续性优先）→ 展示层走 4 倍数对齐
+// 返回 'ok' | 'empty' | 'error' 供补流引擎统计退避
+const topUpFmStream = async (remaining, currentHash) => {
+    try {
+        const { songs, curMark } = await fetchPersonalFm({
+            remain_songcnt: remaining,
+            hash: currentHash || undefined,
+            cur_mark: lastCurMark.value || undefined
+        });
+        if (curMark !== null && curMark !== undefined) {
+            lastCurMark.value = curMark;
+        }
+        const blacklisted = new Set(dislikedSongs.value.map(item => item.hash));
+        const queueItems = songs
+            .filter(song => !blacklisted.has(song.hash))
+            .map(mapPersonalFmSongToQueueItem)
+            .filter(item => item.hash);
+        if (!queueItems.length) return 'empty';
+
+        const existing = new Set(
+            [...personalSongs.value, ...personalBuffer.value].map(item => item.hash)
+        );
+        const fresh = queueItems.filter(item => !existing.has(item.hash));
+        if (!fresh.length) return 'empty';
+
+        const baseId = musicQueueStore.queue.length;
+        musicQueueStore.setQueue([
+            ...musicQueueStore.queue,
+            ...fresh.map((item, index) => ({
+                id: baseId + index + 1,
+                hash: item.hash,
+                name: item.name,
+                img: item.cover,
+                author: item.author,
+                timeLength: item.timelen
+            }))
+        ]);
+        personalSongs.value = [...personalSongs.value, ...alignPersonalSongs(fresh)];
+        return 'ok';
+    } catch (error) {
+        console.error('私人FM补流失败:', error);
+        return 'error';
+    }
+};
+
+// 补流引擎（一期）：事件源 watch + ticker、remaining ≤ 4 触发、退避与生命周期管理
+const fmStream = usePersonalFmStream({
+    getCurrentHash: () => {
+        const currentSong = props.playerControl?.currentSong;
+        if (!currentSong) return null;
+        return currentSong.hash ?? currentSong.value?.hash ?? null;
+    },
+    getQueue: () => musicQueueStore.queue,
+    canStream: () => MoeAuth.isAuthenticated,
+    isPlaying: () => props.playerControl?.playing === true,
+    getFmHashes: () => new Set(
+        [...personalSongs.value, ...personalBuffer.value].map(item => item.hash)
+    ),
+    topUp: topUpFmStream,
+    onStop: (info) => {
+        if (info?.reason === 'exhausted') {
+            $message.warning(t('dian-tai-xu-bo-ting-zhi'));
+        }
+    }
+});
+
 const playRadio = async (radio) => {
     if (loadingFmid.value) return;
     loadingFmid.value = radio.fmid;
+    // 收听电台：退出私人FM补流上下文
+    fmStream.stop();
     try {
         const songs = await fetchRadioSongs(radio.fmid, radio.fmtype ?? 2);
         const queueItems = songs.map(mapFmSongToQueueItem).filter(item => item.hash);
@@ -405,7 +478,10 @@ const playPersonalFm = async (append) => {
     if (isLoadingFm.value) return;
     isLoadingFm.value = true;
     try {
-        const songs = await fetchPersonalFm();
+        const { songs, curMark } = await fetchPersonalFm();
+        if (curMark !== null && curMark !== undefined) {
+            lastCurMark.value = curMark;
+        }
         // 本地黑名单过滤（与服务器 garbage 双保险）
         const blacklisted = new Set(dislikedSongs.value.map(item => item.hash));
         const queueItems = songs
@@ -425,6 +501,9 @@ const playPersonalFm = async (append) => {
         // 已有播放内容时「换一批」追加进队列，否则整队替换并播放
         const shouldAppend = append && (musicQueueStore.queue.length > 0 || props.playerControl?.currentSong?.hash);
         await props.playerControl?.addPlaylistToQueue(queueItems, shouldAppend);
+        // 启动自动补流（手动拉歌同步节流时钟，避免引擎紧跟着重复请求）
+        fmStream.noteExternalFetch();
+        fmStream.start();
     } catch (error) {
         console.error('私人FM播放失败:', error);
         $message.error(t('huo-qu-yin-le-shi-bai'));

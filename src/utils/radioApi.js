@@ -88,6 +88,7 @@ export const fetchRadioSongs = async (fmid, fmtype = 2, fmsize = 50) => {
 };
 
 // /personal/fm — 私人FM（需要登录态，request.js 自动注入 Authorization）
+// 返回 { songs, curMark }：响应中的 cur_mark 需在后续 play/click_red 等请求中回传（贴近原版客户端）
 export const fetchPersonalFm = async (params = {}) => {
     const response = await get('/personal/fm', {
         action: 'play',
@@ -95,10 +96,11 @@ export const fetchPersonalFm = async (params = {}) => {
         remain_songcnt: 0,
         ...params
     });
-    if (response?.status === 1 && Array.isArray(response.data?.song_list)) {
-        return response.data.song_list;
-    }
-    return [];
+    if (response?.status !== 1) return { songs: [], curMark: null };
+    return {
+        songs: Array.isArray(response.data?.song_list) ? response.data.song_list : [],
+        curMark: response.data?.cur_mark ?? null
+    };
 };
 
 // /personal/fm?action=garbage — 标记「不喜欢」（需要登录态）

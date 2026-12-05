@@ -357,6 +357,11 @@
   "yi-bu-xi-huan": "Disliked",
   "qu-xiao-bu-xi-huan": "Undo Dislike",
   "yi-qu-xiao-bu-xi-huan": "Dislike removed",
+<<<<<<< HEAD
   "ji-xu-shou-ting-heng-fu": "Continue Listening Banner"
 >>>>>>> c8a48af (optimize: 优化ui，操作逻辑和歌曲不喜欢操作)
+=======
+  "ji-xu-shou-ting-heng-fu": "Continue Listening Banner",
+  "dian-tai-xu-bo-ting-zhi": "Personal FM auto-refill stopped. Tap \"Refresh\" to continue"
+>>>>>>> b32335c (feat:fm自动补流)
 }

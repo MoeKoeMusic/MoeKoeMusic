@@ -61,6 +61,9 @@
                 </button>
             </div>
             <div class="extra-controls">
+                <button class="extra-btn" :title="t('mini-player')" v-if="isElectron()" @click="toggleMiniPlayer">
+                    <i class="fas fa-compress"></i>
+                </button>
                 <button class="extra-btn" :title="t('zhuo-mian-ge-ci')" v-if="isElectron()" @click="desktopLyrics"><i
                         class="fas">词</i></button>
                 <div class="playback-speed">
@@ -354,6 +357,8 @@ const lyricsFlag = ref(false);
 
 // 辅助函数
 const { isElectron, throttle, getVip, desktopLyrics } = useHelpers(t);
+
+const { toggleMiniPlayer } = window.electronAPI;
 
 // Easter Egg 相关
 const easterEggImages = [
@@ -1827,6 +1832,11 @@ onMounted(() => {
     window.addEventListener('settings-change', handleSettingsChange);
     window.addEventListener('resize', handleWindowResize);
 
+    const syncPlayingState = () => {
+        if(isElectron())
+            window.electron.ipcRenderer.send('play-pause-action', playing.value, audio.currentTime);
+    }
+
     // 设置特定于PlayerControl的监听器
     audio.addEventListener('pause', () => {
         playing.value = false;
@@ -1834,7 +1844,7 @@ onMounted(() => {
         tickListenSession(false);
         // 暂停时清除SMTC位置状态
         mediaSession.clearPositionState();
-        if (isElectron()) window.electron.ipcRenderer.send('play-pause-action', playing.value, audio.currentTime);
+        syncPlayingState();
     });
 
     audio.addEventListener('play', () => {
@@ -1842,7 +1852,7 @@ onMounted(() => {
         console.log('[PlayerControl] 播放事件');
         tickListenSession(true);
         if (!lyricsData.value.length) getCurrentLyrics();
-        if (isElectron()) window.electron.ipcRenderer.send('play-pause-action', playing.value, audio.currentTime);
+        syncPlayingState();
     });
 
     audio.addEventListener('error', async (e) => {
@@ -1857,6 +1867,8 @@ onMounted(() => {
             window.$modal.alert(t('yin-pin-jia-zai-shi-bai'));
         }
     });
+
+    window.electron?.ipcRenderer.on('sync-playing-state', syncPlayingState);
 
     console.log('[PlayerControl] 音频初始化完成');
 });

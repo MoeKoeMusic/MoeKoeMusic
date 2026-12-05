@@ -331,5 +331,7 @@
   "web-api-url-preview": "Web API Endpoint Preview",
   "zi-dong-jue-ding": "Auto Decide",
   "shi-zhong-kai-qi": "Always Enable",
-  "fu-zhi": "Copy"
+  "fu-zhi": "Copy",
+  "mini-player": "Mini Player",
+  "minimizeToTrayWhenMiniPlayerOpen": "Hide window when Mini Player open"
 }

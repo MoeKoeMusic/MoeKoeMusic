@@ -1,4 +1,4 @@
-import { app, ipcMain, globalShortcut, dialog, Notification, shell, session, powerSaveBlocker, nativeImage, screen, systemPreferences } from 'electron';
+import { app, ipcMain, globalShortcut, dialog, Notification, shell, session, powerSaveBlocker, nativeImage, screen, systemPreferences, BrowserWindow } from 'electron';
 import {
     createWindow, createTray, createTouchBar, registerShortcut,
     playStartupSound, createLyricsWindow, setThumbarButtons,
@@ -18,13 +18,15 @@ import { fileURLToPath } from 'url';
 import { t } from './language/i18n.js';
 import { getExtensionsFromPermissions } from './extensions/utils.js';
 import { useStore, getSettings } from './util/store.js';
+import { closeMiniPlayerWindow, createMiniPlayerWindow, getMiniPlayerWindow } from './miniPlayer.js';
 
+/** @type {BrowserWindow | null} */
 let mainWindow = null;
 let blockerId = null;
 const store = useStore();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const settings = getSettings();
+let settings = getSettings();
 
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
@@ -189,7 +191,9 @@ app.on('will-quit', () => {
     globalShortcut.unregisterAll();
 });
 ipcMain.on('save-settings', (event, newSettings) => {
+    if(newSettings === settings) return;
     store.set('settings', newSettings);
+    settings = newSettings;
     if (['on', 'off'].includes(newSettings.autoStart)) {
         app.setLoginItemSettings({
             openAtLogin: newSettings.autoStart === 'on',
@@ -266,6 +270,18 @@ ipcMain.on('desktop-lyrics-action', (event, action) => {
         case 'toggle-play':
             mainWindow.webContents.send('toggle-play-pause');
             break;
+        case 'toggle-play-mode':
+            mainWindow.webContents.send('toggle-mode');
+            break;
+        case 'toggle-mute':
+            mainWindow.webContents.send('toggle-mute');
+            break;
+        case 'volume-up':
+            mainWindow.webContents.send('volume-up');
+            break;
+        case 'volume-down':
+            mainWindow.webContents.send('volume-down');
+            break;
         case 'close-lyrics':
             const lyricsWindow = mainWindow.lyricsWindow;
             if (lyricsWindow) {
@@ -335,11 +351,10 @@ ipcMain.handle('lyrics-window-pointer-state', () => {
 })
 
 ipcMain.on('play-pause-action', (event, playing, currentTime) => {
-    const lyricsWindow = mainWindow.lyricsWindow;
-    if (lyricsWindow) {
-        lyricsWindow.webContents.send('playing-status', playing);
-    }
-    apiService.updatePlayerState({ isPlaying: playing, currentTime: currentTime });
+    /** @type {(BrowserWindow | null)[]} */
+    const wins = [mainWindow.lyricsWindow, getMiniPlayerWindow()];
+    wins.forEach(win => win?.webContents.send('playing-status', playing));
+    apiService.updatePlayerState({ isPlaying: playing, currentTime });
     setThumbarButtons(mainWindow, playing);
     customTrayMenuService.updatePlaybackState(playing, currentTime);
 })
@@ -399,3 +414,24 @@ ipcMain.handle('get-api-service-endpoint', () => {
         ws: `ws://127.0.0.1:${config.port}${config.wsPath}`
     }
 });
+
+const openMiniPlayer = () => {
+    createMiniPlayerWindow();
+    const settings = getSettings();
+    if((settings.minimizeToTrayWhenMiniPlayerOpen ?? 'on') === 'on')
+        mainWindow?.hide();
+}
+
+const closeMiniPlayer = () => {
+    mainWindow?.show();
+    closeMiniPlayerWindow();
+}
+
+ipcMain.on('open-mini-player', openMiniPlayer);
+ipcMain.on('close-mini-player', closeMiniPlayer);
+ipcMain.on('toggle-mini-player', () => {
+    if(getMiniPlayerWindow()) closeMiniPlayer();
+    else openMiniPlayer();
+});
+
+ipcMain.on('sync-playing-state', () => mainWindow?.webContents.send('sync-playing-state'));

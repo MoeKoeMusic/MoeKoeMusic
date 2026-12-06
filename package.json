@@ -1,6 +1,6 @@
 {
   "name": "moekoemusic",
-  "version": "1.7.4-rc2",
+  "version": "1.7.4-rc3",
   "homepage": "https://music.moekoe.cn/",
   "main": "electron/main.js",
   "scripts": {

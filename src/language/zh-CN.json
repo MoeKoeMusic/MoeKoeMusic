@@ -363,6 +363,14 @@
 >>>>>>> c8a48af (optimize: 优化ui，操作逻辑和歌曲不喜欢操作)
 =======
   "ji-xu-shou-ting-heng-fu": "继续收听横幅",
+<<<<<<< HEAD
   "dian-tai-xu-bo-ting-zhi": "私人FM自动续播已停止，可点击「换一批」继续"
 >>>>>>> b32335c (feat:fm自动补流)
+=======
+  "dian-tai-xu-bo-ting-zhi": "私人FM自动续播已停止，可点击「换一批」继续",
+  "dian-hong-xin": "点亮红心",
+  "qu-xiao-hong-xin": "取消红心",
+  "yi-hong-xin": "已红心",
+  "yi-qu-xiao-hong-xin": "已取消红心"
+>>>>>>> f3e6aae (feat:为私人fm添加红心收藏)
 }

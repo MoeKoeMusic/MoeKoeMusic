@@ -129,6 +129,63 @@ export const cancelDislikePersonalFmSong = async (hash) => {
     return true;
 };
 
+// /personal/fm?action=click_red — 红心（需要登录态；cur_mark 建议传入）
+export const clickRedPersonalFmSong = async (hash, curMark) => {
+    const response = await get('/personal/fm', {
+        action: 'click_red',
+        hash,
+        cur_mark: curMark || undefined
+    });
+    if (response?.status !== 1) {
+        throw new Error(response?.error_msg || 'click red failed');
+    }
+    return true;
+};
+
+// /personal/fm?action=cancel_red — 取消红心（需要登录态）
+export const cancelRedPersonalFmSong = async (hash, curMark) => {
+    const response = await get('/personal/fm', {
+        action: 'cancel_red',
+        hash,
+        cur_mark: curMark || undefined
+    });
+    if (response?.status !== 1) {
+        throw new Error(response?.error_msg || 'cancel red failed');
+    }
+    return true;
+};
+
+// 红心集合（本地持久化）：UI 状态缓存，服务器状态为准
+const REDHEARTS_KEY = 'radio-redhearts';
+const REDHEARTS_MAX = 500;
+
+export const loadRedHearts = () => {
+    try {
+        const list = JSON.parse(localStorage.getItem(REDHEARTS_KEY));
+        return Array.isArray(list) ? list.filter(item => item && item.hash) : [];
+    } catch (error) {
+        return [];
+    }
+};
+
+export const addRedHeart = (song) => {
+    const list = [{
+        hash: song.hash,
+        name: song.name,
+        author: song.author,
+        cover: song.cover,
+        redAt: Date.now()
+    }, ...loadRedHearts().filter(item => item.hash !== song.hash)].slice(0, REDHEARTS_MAX);
+    localStorage.setItem(REDHEARTS_KEY, JSON.stringify(list));
+    return list;
+};
+
+export const removeRedHeart = (hash) => {
+    const list = loadRedHearts().filter(item => item.hash !== hash);
+    localStorage.setItem(REDHEARTS_KEY, JSON.stringify(list));
+    return list;
+};
+
 // 「不喜欢」黑名单（本地持久化）：拉歌时本地过滤 + 提供「取消不喜欢」恢复入口
 const DISLIKED_KEY = 'radio-disliked';
 const DISLIKED_MAX = 100;

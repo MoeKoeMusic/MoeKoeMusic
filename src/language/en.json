@@ -362,6 +362,14 @@
 >>>>>>> c8a48af (optimize: 优化ui，操作逻辑和歌曲不喜欢操作)
 =======
   "ji-xu-shou-ting-heng-fu": "Continue Listening Banner",
+<<<<<<< HEAD
   "dian-tai-xu-bo-ting-zhi": "Personal FM auto-refill stopped. Tap \"Refresh\" to continue"
 >>>>>>> b32335c (feat:fm自动补流)
+=======
+  "dian-tai-xu-bo-ting-zhi": "Personal FM auto-refill stopped. Tap \"Refresh\" to continue",
+  "dian-hong-xin": "Like",
+  "qu-xiao-hong-xin": "Unlike",
+  "yi-hong-xin": "Liked",
+  "yi-qu-xiao-hong-xin": "Like removed"
+>>>>>>> f3e6aae (feat:为私人fm添加红心收藏)
 }

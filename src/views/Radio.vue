@@ -50,6 +50,11 @@
                         <div class="personal-song-name">{{ song.name }}</div>
                         <div class="personal-song-author">{{ song.author }}</div>
                     </div>
+                    <button class="heart-button" :class="{ on: isRedHearted(song.hash) }"
+                        :title="isRedHearted(song.hash) ? $t('qu-xiao-hong-xin') : $t('dian-hong-xin')"
+                        @click.stop="toggleRedHeart(song)">
+                        <i :class="isRedHearted(song.hash) ? 'fas fa-heart' : 'far fa-heart'"></i>
+                    </button>
                     <button class="dislike-button" :title="$t('bu-xi-huan')" @click.stop="dislikePersonalSong(song)">
                         <i class="fas fa-thumbs-down"></i>
                     </button>
@@ -181,7 +186,10 @@ import { useMusicQueueStore } from '../stores/musicQueue';
 import { usePersonalFmStream } from '../composables/usePersonalFmStream';
 import {
     addDislikedSong,
+    addRedHeart,
     cancelDislikePersonalFmSong,
+    cancelRedPersonalFmSong,
+    clickRedPersonalFmSong,
     dislikePersonalFmSong,
     fetchPersonalFm,
     fetchRadioClasses,
@@ -191,9 +199,11 @@ import {
     loadDismissedStationFmid,
     loadLastStation,
     loadRadioFavorites,
+    loadRedHearts,
     mapFmSongToQueueItem,
     mapPersonalFmSongToQueueItem,
     removeDislikedSong,
+    removeRedHeart,
     resolveCoverUrl,
     saveDismissedStationFmid,
     saveLastStation,
@@ -223,6 +233,7 @@ const personalSongs = ref([]);
 const personalBuffer = ref([]);
 const dislikedSongs = ref(loadDislikedSongs());
 const showDisliked = ref(false);
+const redHearts = ref(loadRedHearts());
 // 上次响应的 cur_mark：后续 play/click_red 请求需回传（贴近原版客户端）
 const lastCurMark = ref(null);
 // FM 会话标记：session 内首次拉取用 action=login 上报进场（原版行为）
@@ -352,8 +363,39 @@ const refillPersonalFromBuffer = () => {
 
 // 「不喜欢」：garbage 上报 + 记入本地黑名单 + 从推荐列表与客户端播放队列中同步移除
 // 原版行为：garbage 响应自带新推荐，直接消费实现「不喜欢 → 立即换新」（零额外请求）
+// 红心状态（本地集仅作 UI 缓存，服务器状态为准）
+const isRedHearted = (hash) => redHearts.value.some(item => item.hash === hash);
+
+// 红心切换：乐观更新 + 失败回滚
+const toggleRedHeart = async (song) => {
+    const wasRed = isRedHearted(song.hash);
+    redHearts.value = wasRed ? removeRedHeart(song.hash) : addRedHeart(song);
+    try {
+        if (wasRed) {
+            await cancelRedPersonalFmSong(song.hash, lastCurMark.value);
+            $message.success(t('yi-qu-xiao-hong-xin'));
+        } else {
+            await clickRedPersonalFmSong(song.hash, lastCurMark.value);
+            $message.success(t('yi-hong-xin'));
+        }
+    } catch (error) {
+        console.error('红心操作失败:', error);
+        redHearts.value = wasRed ? addRedHeart(song) : removeRedHeart(song.hash);
+        $message.error(t('cao-zuo-shi-bai'));
+    }
+};
+
 const dislikePersonalSong = async (song) => {
     try {
+        // 互斥：不喜欢 > 红心——先撤销红心（失败不阻塞 dislike），再 garbage
+        if (isRedHearted(song.hash)) {
+            try {
+                await cancelRedPersonalFmSong(song.hash, lastCurMark.value);
+            } catch (error) {
+                console.error('撤销红心失败:', error);
+            }
+            redHearts.value = removeRedHeart(song.hash);
+        }
         const freshSongs = await dislikePersonalFmSong(song.hash);
         dislikedSongs.value = addDislikedSong(song);
         personalSongs.value = personalSongs.value.filter(item => item.hash !== song.hash);
@@ -1152,6 +1194,32 @@ onUnmounted(() => {
         background: rgba(231, 76, 60, 0.1);
         opacity: 1;
         transform: scale(1.08);
+    }
+}
+
+.heart-button {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--radio-muted-color);
+    font-size: 14px;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: all 0.2s ease;
+
+    &:hover {
+        color: var(--primary-color);
+        background: rgba(var(--primary-color-rgb), 0.1);
+        opacity: 1;
+        transform: scale(1.08);
+    }
+
+    &.on {
+        color: var(--primary-color);
+        opacity: 1;
     }
 }
 

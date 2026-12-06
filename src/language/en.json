@@ -332,10 +332,8 @@
   "zi-dong-jue-ding": "Auto Decide",
   "shi-zhong-kai-qi": "Always Enable",
   "fu-zhi": "Copy",
-<<<<<<< HEAD
   "mini-player": "Mini Player",
-  "minimizeToTrayWhenMiniPlayerOpen": "Hide window when Mini Player open"
-=======
+  "minimizeToTrayWhenMiniPlayerOpen": "Hide window when Mini Player open",
   "dian-tai": "Radio",
   "si-ren-fm": "Personal FM",
   "tui-jian-dian-tai": "Recommended Stations",
@@ -349,35 +347,18 @@
   "ji-xu-shou-ting": "Continue Listening",
   "bu-xi-huan": "Dislike",
   "yi-biao-ji-bu-xi-huan": "Marked as disliked",
-<<<<<<< HEAD
-  "cao-zuo-shi-bai": "Operation failed"
->>>>>>> de56204 (feat:integrated personal fm)
-=======
   "cao-zuo-shi-bai": "Operation failed",
   "yi-bu-xi-huan": "Disliked",
   "qu-xiao-bu-xi-huan": "Undo Dislike",
   "yi-qu-xiao-bu-xi-huan": "Dislike removed",
-<<<<<<< HEAD
-  "ji-xu-shou-ting-heng-fu": "Continue Listening Banner"
->>>>>>> c8a48af (optimize: 优化ui，操作逻辑和歌曲不喜欢操作)
-=======
   "ji-xu-shou-ting-heng-fu": "Continue Listening Banner",
-<<<<<<< HEAD
-  "dian-tai-xu-bo-ting-zhi": "Personal FM auto-refill stopped. Tap \"Refresh\" to continue"
->>>>>>> b32335c (feat:fm自动补流)
-=======
   "dian-tai-xu-bo-ting-zhi": "Personal FM auto-refill stopped. Tap \"Refresh\" to continue",
   "dian-hong-xin": "Like",
   "qu-xiao-hong-xin": "Unlike",
   "yi-hong-xin": "Liked",
-<<<<<<< HEAD
-  "yi-qu-xiao-hong-xin": "Like removed"
->>>>>>> f3e6aae (feat:为私人fm添加红心收藏)
-=======
   "yi-qu-xiao-hong-xin": "Like removed",
   "tui-jian-chi": "Recommendation Pool",
   "kou-wei": "Taste",
   "feng-ge": "Style",
   "chi-gamma": "Gamma"
->>>>>>> f648305 (feat:添加推荐池功能)
 }

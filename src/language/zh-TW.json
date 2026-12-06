@@ -308,10 +308,8 @@
   "shi-zhong-kai-qi": "總是開啓",
   "shi-zhong-guan-bi": "總是關閉",
   "fu-zhi": "複製",
-<<<<<<< HEAD
   "mini-player": "迷你播放器",
-  "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器開啓時隱藏窗口"
-=======
+  "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器開啓時隱藏窗口",
   "dian-tai": "電台",
   "si-ren-fm": "私人FM",
   "tui-jian-dian-tai": "推薦電台",
@@ -325,35 +323,18 @@
   "ji-xu-shou-ting": "繼續收聽",
   "bu-xi-huan": "不喜歡",
   "yi-biao-ji-bu-xi-huan": "已標記不喜歡",
-<<<<<<< HEAD
-  "cao-zuo-shi-bai": "操作失敗"
->>>>>>> de56204 (feat:integrated personal fm)
-=======
   "cao-zuo-shi-bai": "操作失敗",
   "yi-bu-xi-huan": "已不喜歡",
   "qu-xiao-bu-xi-huan": "取消不喜歡",
   "yi-qu-xiao-bu-xi-huan": "已取消不喜歡",
-<<<<<<< HEAD
-  "ji-xu-shou-ting-heng-fu": "繼續收聽橫幅"
->>>>>>> c8a48af (optimize: 优化ui，操作逻辑和歌曲不喜欢操作)
-=======
   "ji-xu-shou-ting-heng-fu": "繼續收聽橫幅",
-<<<<<<< HEAD
-  "dian-tai-xu-bo-ting-zhi": "私人FM自動續播已停止，可點擊「換一批」繼續"
->>>>>>> b32335c (feat:fm自动补流)
-=======
   "dian-tai-xu-bo-ting-zhi": "私人FM自動續播已停止，可點擊「換一批」繼續",
   "dian-hong-xin": "點亮紅心",
   "qu-xiao-hong-xin": "取消紅心",
   "yi-hong-xin": "已紅心",
-<<<<<<< HEAD
-  "yi-qu-xiao-hong-xin": "已取消紅心"
->>>>>>> f3e6aae (feat:为私人fm添加红心收藏)
-=======
-  "yi-qu-xiao-hong-xin": "已取消紅心",
+  "xiao-hong-xin": "已取消紅心",
   "tui-jian-chi": "推薦池",
   "kou-wei": "口味",
   "feng-ge": "風格",
   "chi-gamma": "Gamma"
->>>>>>> f648305 (feat:添加推荐池功能)
 }

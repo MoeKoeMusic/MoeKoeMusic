@@ -370,6 +370,14 @@
   "dian-hong-xin": "Like",
   "qu-xiao-hong-xin": "Unlike",
   "yi-hong-xin": "Liked",
+<<<<<<< HEAD
   "yi-qu-xiao-hong-xin": "Like removed"
 >>>>>>> f3e6aae (feat:为私人fm添加红心收藏)
+=======
+  "yi-qu-xiao-hong-xin": "Like removed",
+  "tui-jian-chi": "Recommendation Pool",
+  "kou-wei": "Taste",
+  "feng-ge": "Style",
+  "chi-gamma": "Gamma"
+>>>>>>> f648305 (feat:添加推荐池功能)
 }

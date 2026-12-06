@@ -186,6 +186,22 @@ export const removeRedHeart = (hash) => {
     return list;
 };
 
+// 推荐池选择：0=Alpha 口味 / 1=Beta 风格 / 2=Gamma
+// 切池不单独发请求——所有 /personal/fm 调用透传 song_pool_id（play 带参已实测有效）
+const FM_POOL_KEY = 'radio-fm-pool';
+const FM_POOL_IDS = ['0', '1', '2'];
+
+export const loadFmPoolId = () => {
+    const value = localStorage.getItem(FM_POOL_KEY);
+    return FM_POOL_IDS.includes(value) ? value : '0';
+};
+
+export const saveFmPoolId = (poolId) => {
+    if (FM_POOL_IDS.includes(poolId)) {
+        localStorage.setItem(FM_POOL_KEY, poolId);
+    }
+};
+
 // 「不喜欢」黑名单（本地持久化）：拉歌时本地过滤 + 提供「取消不喜欢」恢复入口
 const DISLIKED_KEY = 'radio-disliked';
 const DISLIKED_MAX = 100;

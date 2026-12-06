@@ -22,6 +22,13 @@
                         <span>{{ $t('huan-yi-pi') }}</span>
                     </button>
                 </div>
+                <div class="fm-pool-switch" :title="$t('tui-jian-chi')">
+                    <button v-for="pool in fmPools" :key="pool.id" class="pool-chip"
+                        :class="{ active: fmPoolId === pool.id }" :disabled="!MoeAuth.isAuthenticated"
+                        @click="selectFmPool(pool.id)">
+                        {{ $t(pool.labelKey) }}
+                    </button>
+                </div>
             </div>
             <div class="fm-decoration" aria-hidden="true">
                 <div class="music-bars">
@@ -197,6 +204,7 @@ import {
     fetchRecommendRadios,
     loadDislikedSongs,
     loadDismissedStationFmid,
+    loadFmPoolId,
     loadLastStation,
     loadRadioFavorites,
     loadRedHearts,
@@ -206,6 +214,7 @@ import {
     removeRedHeart,
     resolveCoverUrl,
     saveDismissedStationFmid,
+    saveFmPoolId,
     saveLastStation,
     saveRadioFavorites
 } from '../utils/radioApi';
@@ -234,6 +243,19 @@ const personalBuffer = ref([]);
 const dislikedSongs = ref(loadDislikedSongs());
 const showDisliked = ref(false);
 const redHearts = ref(loadRedHearts());
+// 推荐池：0=Alpha 口味 / 1=Beta 风格 / 2=Gamma；切池只影响后续拉取，不动当前播放
+const fmPoolId = ref(loadFmPoolId());
+const fmPools = [
+    { id: '0', labelKey: 'kou-wei' },
+    { id: '1', labelKey: 'feng-ge' },
+    { id: '2', labelKey: 'chi-gamma' }
+];
+
+const selectFmPool = (poolId) => {
+    if (fmPoolId.value === poolId) return;
+    fmPoolId.value = poolId;
+    saveFmPoolId(poolId);
+};
 // 上次响应的 cur_mark：后续 play/click_red 请求需回传（贴近原版客户端）
 const lastCurMark = ref(null);
 // FM 会话标记：session 内首次拉取用 action=login 上报进场（原版行为）
@@ -545,7 +567,8 @@ const topUpFmStream = async (remaining, currentHash, previousHash = null) => {
             hash: reportHash || undefined,
             cur_mark: lastCurMark.value || undefined,
             playtime,
-            is_overplay: isOverplay
+            is_overplay: isOverplay,
+            song_pool_id: fmPoolId.value
         });
         if (curMark !== null && curMark !== undefined) {
             lastCurMark.value = curMark;
@@ -624,7 +647,7 @@ const playPersonalFm = async (append) => {
         // 原版行为：FM 会话首次拉取用 action=login 上报进场（响应同为首批歌曲，直接消费）
         const action = fmSessionStarted ? 'play' : 'login';
         fmSessionStarted = true;
-        const { songs, curMark } = await fetchPersonalFm({ action });
+        const { songs, curMark } = await fetchPersonalFm({ action, song_pool_id: fmPoolId.value });
         if (curMark !== null && curMark !== undefined) {
             lastCurMark.value = curMark;
         }
@@ -776,6 +799,40 @@ onUnmounted(() => {
         display: flex;
         gap: 12px;
         margin-top: 20px;
+    }
+
+    .fm-pool-switch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 14px;
+
+        .pool-chip {
+            padding: 4px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+
+            &:hover:not(:disabled) {
+                background: rgba(255, 255, 255, 0.3);
+            }
+
+            &.active {
+                background: #fff;
+                border-color: #fff;
+                color: var(--primary-color);
+                font-weight: 700;
+            }
+
+            &:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+        }
     }
 
     .fm-decoration {

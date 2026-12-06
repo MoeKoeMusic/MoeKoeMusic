@@ -371,6 +371,14 @@
   "dian-hong-xin": "点亮红心",
   "qu-xiao-hong-xin": "取消红心",
   "yi-hong-xin": "已红心",
+<<<<<<< HEAD
   "yi-qu-xiao-hong-xin": "已取消红心"
 >>>>>>> f3e6aae (feat:为私人fm添加红心收藏)
+=======
+  "yi-qu-xiao-hong-xin": "已取消红心",
+  "tui-jian-chi": "推荐池",
+  "kou-wei": "口味",
+  "feng-ge": "风格",
+  "chi-gamma": "Gamma"
+>>>>>>> f648305 (feat:添加推荐池功能)
 }

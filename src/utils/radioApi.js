@@ -104,6 +104,7 @@ export const fetchPersonalFm = async (params = {}) => {
 };
 
 // /personal/fm?action=garbage — 标记「不喜欢」（需要登录态）
+// 原版行为：garbage 响应自带一批新推荐（实测 5 首），直接返回供调用方立即补歌，零额外请求
 export const dislikePersonalFmSong = async (hash) => {
     const response = await get('/personal/fm', {
         action: 'garbage',
@@ -112,7 +113,8 @@ export const dislikePersonalFmSong = async (hash) => {
     if (response?.status !== 1) {
         throw new Error(response?.error_msg || 'dislike failed');
     }
-    return true;
+    const songList = Array.isArray(response.data?.song_list) ? response.data.song_list : [];
+    return songList.map(mapPersonalFmSongToQueueItem).filter(item => item.hash);
 };
 
 // /personal/fm?action=cancel_garbage — 取消「不喜欢」（需要登录态）

@@ -172,7 +172,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import CommonSkeleton from '../components/CommonSkeleton.vue';
@@ -225,6 +225,8 @@ const dislikedSongs = ref(loadDislikedSongs());
 const showDisliked = ref(false);
 // 上次响应的 cur_mark：后续 play/click_red 请求需回传（贴近原版客户端）
 const lastCurMark = ref(null);
+// FM 会话标记：session 内首次拉取用 action=login 上报进场（原版行为）
+let fmSessionStarted = false;
 
 // /personal/fm 每批固定返回 5 首；私人FM网格固定 4 列，
 // 不足一行的尾歌进入缓冲、随下一批优先展示，保证列表始终是 4 的倍数
@@ -349,9 +351,10 @@ const refillPersonalFromBuffer = () => {
 };
 
 // 「不喜欢」：garbage 上报 + 记入本地黑名单 + 从推荐列表与客户端播放队列中同步移除
+// 原版行为：garbage 响应自带新推荐，直接消费实现「不喜欢 → 立即换新」（零额外请求）
 const dislikePersonalSong = async (song) => {
     try {
-        await dislikePersonalFmSong(song.hash);
+        const freshSongs = await dislikePersonalFmSong(song.hash);
         dislikedSongs.value = addDislikedSong(song);
         personalSongs.value = personalSongs.value.filter(item => item.hash !== song.hash);
         personalBuffer.value = personalBuffer.value.filter(item => item.hash !== song.hash);
@@ -359,6 +362,10 @@ const dislikePersonalSong = async (song) => {
         if (queueIndex !== -1) {
             musicQueueStore.removeSong(queueIndex);
         }
+        const existing = new Set(
+            [...personalSongs.value, ...personalBuffer.value].map(item => item.hash)
+        );
+        appendFmSongs(freshSongs.filter(item => item.hash !== song.hash && !existing.has(item.hash)));
         refillPersonalFromBuffer();
         $message.success(t('yi-biao-ji-bu-xi-huan'));
     } catch (error) {
@@ -379,14 +386,124 @@ const restoreDislikedSong = async (song) => {
     }
 };
 
+// —— 播放进度测量（二期 v2）：audio 为 JS 对象（new Audio）不在 DOM，改纯 watch 时间戳累计 ——
+// watch(hash) 切歌时结算上一首累计时长；watch(playing) 分段累计（扣除暂停时间）
+const playTracker = { hash: null, startedAt: 0, accumulatedMs: 0, playing: false };
+const lastSettled = { hash: null, playtime: 0, isOverplay: 0 };
+
+const getFmCurrentHash = () => {
+    const currentSong = props.playerControl?.currentSong;
+    if (!currentSong) return null;
+    return currentSong.hash ?? currentSong.value?.hash ?? null;
+};
+
+const computePlayedSeconds = () => {
+    const runningMs = playTracker.playing && playTracker.startedAt
+        ? Date.now() - playTracker.startedAt
+        : 0;
+    return Math.round((playTracker.accumulatedMs + runningMs) / 1000);
+};
+
+const playbackOver = (hash, seconds) => {
+    const item = personalSongs.value.find(song => song.hash === hash);
+    const totalSeconds = (item?.timelen || 0) / 1000;
+    return totalSeconds > 0 && seconds >= totalSeconds * 0.9 ? 1 : 0;
+};
+
+// 结算当前曲（切歌时由 hash watch 调用，供补流上报「上次末首」）
+const settlePlayback = (hash) => {
+    const seconds = computePlayedSeconds();
+    lastSettled.hash = hash;
+    lastSettled.playtime = seconds;
+    lastSettled.isOverplay = playbackOver(hash, seconds);
+};
+
+watch(getFmCurrentHash, (newHash, oldHash) => {
+    if (oldHash) settlePlayback(oldHash);
+    playTracker.hash = newHash;
+    playTracker.startedAt = Date.now();
+    playTracker.accumulatedMs = 0;
+});
+
+watch(() => props.playerControl?.playing, (playing) => {
+    if (!playTracker.hash) return;
+    if (!playing) {
+        if (playTracker.playing && playTracker.startedAt) {
+            playTracker.accumulatedMs += Date.now() - playTracker.startedAt;
+        }
+        playTracker.playing = false;
+        playTracker.startedAt = 0;
+    } else {
+        playTracker.playing = true;
+        playTracker.startedAt = Date.now();
+    }
+});
+
+// 上报测量：切歌触发时 hash=上一首（已结算），ticker 触发时 hash=当前曲（实时计算）
+const measurePlayback = (hash) => {
+    if (!hash) return { playtime: 0, isOverplay: 0 };
+    if (hash === playTracker.hash) {
+        const seconds = computePlayedSeconds();
+        return { playtime: seconds, isOverplay: playbackOver(hash, seconds) };
+    }
+    if (hash === lastSettled.hash) {
+        return { playtime: lastSettled.playtime, isOverplay: lastSettled.isOverplay };
+    }
+    return { playtime: 0, isOverplay: 0 };
+};
+
+// 追加 FM 歌曲进客户端队列（整队）与展示列表，返回实际展示追加数
+// 对齐策略：把展示列表尾行残部拉回对齐池统一重排——
+// 否则「从不齐的列表上追加 4 的倍数」偏移会一直保持（如 dislike 后 15 + 4 = 19）
+const appendFmSongs = (freshItems) => {
+    if (!freshItems.length) return 0;
+    const remainderCount = personalSongs.value.length % PERSONAL_GRID_COLS;
+    const tail = remainderCount
+        ? personalSongs.value.splice(personalSongs.value.length - remainderCount, remainderCount)
+        : [];
+    const seen = new Set();
+    const merged = [...personalBuffer.value, ...tail, ...freshItems].filter(item => {
+        if (!item.hash || seen.has(item.hash)) return false;
+        seen.add(item.hash);
+        return true;
+    });
+    const alignedCount = Math.floor(merged.length / PERSONAL_GRID_COLS) * PERSONAL_GRID_COLS;
+    personalBuffer.value = merged.slice(alignedCount);
+    const aligned = merged.slice(0, alignedCount);
+    if (!aligned.length) return 0;
+
+    // 队列追加需去重（尾行残部本就在队列中），维持「队列 ⊇ 展示」且不重复入队
+    const queuedHashes = new Set(musicQueueStore.queue.map(item => item.hash));
+    const toQueue = aligned.filter(item => !queuedHashes.has(item.hash));
+    const baseId = musicQueueStore.queue.length;
+    musicQueueStore.setQueue([
+        ...musicQueueStore.queue,
+        ...toQueue.map((item, index) => ({
+            id: baseId + index + 1,
+            hash: item.hash,
+            name: item.name,
+            img: item.cover,
+            author: item.author,
+            timeLength: item.timelen
+        }))
+    ]);
+    personalSongs.value = [...personalSongs.value, ...aligned];
+    return aligned.length;
+};
+
 // 一期补流：拉新歌 → 队列整队追加（播放连续性优先）→ 展示层走 4 倍数对齐
 // 返回 'ok' | 'empty' | 'error' 供补流引擎统计退避
-const topUpFmStream = async (remaining, currentHash) => {
+const topUpFmStream = async (remaining, currentHash, previousHash = null) => {
     try {
+        // 原版语义：hash = 上次末首（切歌触发时为刚结束的上一首），playtime/is_overplay 按该曲测量
+        const reportHash = previousHash || currentHash;
+        const { playtime, isOverplay } = measurePlayback(reportHash);
         const { songs, curMark } = await fetchPersonalFm({
             remain_songcnt: remaining,
-            hash: currentHash || undefined,
-            cur_mark: lastCurMark.value || undefined
+            hash: reportHash || undefined,
+            cur_mark: lastCurMark.value || undefined,
+            playtime,
+            is_overplay: isOverplay
         });
         if (curMark !== null && curMark !== undefined) {
             lastCurMark.value = curMark;
@@ -404,19 +521,7 @@ const topUpFmStream = async (remaining, currentHash) => {
         const fresh = queueItems.filter(item => !existing.has(item.hash));
         if (!fresh.length) return 'empty';
 
-        const baseId = musicQueueStore.queue.length;
-        musicQueueStore.setQueue([
-            ...musicQueueStore.queue,
-            ...fresh.map((item, index) => ({
-                id: baseId + index + 1,
-                hash: item.hash,
-                name: item.name,
-                img: item.cover,
-                author: item.author,
-                timeLength: item.timelen
-            }))
-        ]);
-        personalSongs.value = [...personalSongs.value, ...alignPersonalSongs(fresh)];
+        appendFmSongs(fresh);
         return 'ok';
     } catch (error) {
         console.error('私人FM补流失败:', error);
@@ -426,11 +531,7 @@ const topUpFmStream = async (remaining, currentHash) => {
 
 // 补流引擎（一期）：事件源 watch + ticker、remaining ≤ 4 触发、退避与生命周期管理
 const fmStream = usePersonalFmStream({
-    getCurrentHash: () => {
-        const currentSong = props.playerControl?.currentSong;
-        if (!currentSong) return null;
-        return currentSong.hash ?? currentSong.value?.hash ?? null;
-    },
+    getCurrentHash: getFmCurrentHash,
     getQueue: () => musicQueueStore.queue,
     canStream: () => MoeAuth.isAuthenticated,
     isPlaying: () => props.playerControl?.playing === true,
@@ -478,7 +579,10 @@ const playPersonalFm = async (append) => {
     if (isLoadingFm.value) return;
     isLoadingFm.value = true;
     try {
-        const { songs, curMark } = await fetchPersonalFm();
+        // 原版行为：FM 会话首次拉取用 action=login 上报进场（响应同为首批歌曲，直接消费）
+        const action = fmSessionStarted ? 'play' : 'login';
+        fmSessionStarted = true;
+        const { songs, curMark } = await fetchPersonalFm({ action });
         if (curMark !== null && curMark !== undefined) {
             lastCurMark.value = curMark;
         }
@@ -550,6 +654,10 @@ const loadRadioClasses = async () => {
 onMounted(() => {
     loadRecommendRadios();
     loadRadioClasses();
+    // 播放跟踪器对齐当前状态（处理页面刷新后继续播放的场景；刷新前段时长保守丢弃）
+    playTracker.hash = getFmCurrentHash();
+    playTracker.playing = props.playerControl?.playing === true;
+    playTracker.startedAt = playTracker.playing ? Date.now() : 0;
     window.addEventListener('settings-change', handleSettingsChange);
 });
 

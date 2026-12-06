@@ -19,7 +19,7 @@ const MAX_CONSECUTIVE_FAILURES = 3;
  * @param {() => boolean} deps.canStream 是否可补流（登录态等前置条件）
  * @param {() => boolean} [deps.isPlaying] 是否播放中（暂停时跳过，不发无谓请求）
  * @param {() => Set<string>} deps.getFmHashes 私人FM歌集（列表 + 缓冲），用于上下文判定
- * @param {(remaining: number, currentHash: string) => Promise<'ok'|'empty'|'error'>} deps.topUp 拉新并追加
+ * @param {(remaining: number, currentHash: string, previousHash: string|null) => Promise<'ok'|'empty'|'error'>} deps.topUp 拉新并追加
  * @param {(info: { reason: string }) => void} [deps.onStop] 停流回调（'exhausted' 时外部提示）
  */
 export const usePersonalFmStream = ({ getCurrentHash, getQueue, canStream, isPlaying, getFmHashes, topUp, onStop }) => {
@@ -35,8 +35,8 @@ export const usePersonalFmStream = ({ getCurrentHash, getQueue, canStream, isPla
 
     const bind = () => {
         if (state.stopWatch) return;
-        state.stopWatch = watch(getCurrentHash, () => {
-            evaluate('song-switch');
+        state.stopWatch = watch(getCurrentHash, (newHash, oldHash) => {
+            evaluate('song-switch', typeof oldHash === 'string' ? oldHash : null);
         });
         state.ticker = setInterval(() => {
             evaluate('ticker');
@@ -59,7 +59,7 @@ export const usePersonalFmStream = ({ getCurrentHash, getQueue, canStream, isPla
         teardown();
     };
 
-    const evaluate = async (source) => {
+    const evaluate = async (source, previousHash = null) => {
         if (!state.active || state.inFlight) return;
         if (!canStream()) {
             stop();
@@ -87,7 +87,9 @@ export const usePersonalFmStream = ({ getCurrentHash, getQueue, canStream, isPla
         state.inFlight = true;
         state.lastFetchAt = Date.now();
         try {
-            const result = await topUp(remaining, currentHash);
+            // 切歌触发时 previousHash = 刚结束的上一首（原版语义「上次末首 hash」）；
+            // ticker 触发时无切歌，previousHash = null，hash 参数回退用当前曲
+            const result = await topUp(remaining, currentHash, source === 'song-switch' ? previousHash : null);
             if (result === 'ok') {
                 state.failures = 0;
             } else {

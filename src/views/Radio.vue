@@ -41,15 +41,23 @@
             </div>
         </section>
 
-        <div v-if="personalSongs.length" class="personal-section">
+        <div v-if="personalSongs.length || redHearts.length || dislikedSongs.length" class="personal-section">
             <div class="personal-panel-header">
                 <span class="personal-panel-title">{{ $t('tui-jian-ge-qu') }}</span>
-                <button v-if="dislikedSongs.length" class="disliked-toggle" @click="showDisliked = !showDisliked">
-                    <span>{{ $t('yi-bu-xi-huan') }} ({{ dislikedSongs.length }})</span>
-                    <i :class="showDisliked ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"></i>
+                <button v-if="redHearts.length || dislikedSongs.length" class="mark-toggle" @click="toggleMarkPanel">
+                    <template v-if="redHearts.length">
+                        <i class="fas fa-heart mark-heart-icon"></i>
+                        <span>{{ $t('hong-xin-ge-qu') }} ({{ redHearts.length }})</span>
+                    </template>
+                    <span v-if="redHearts.length && dislikedSongs.length" class="mark-chip-divider">·</span>
+                    <template v-if="dislikedSongs.length">
+                        <i class="fas fa-thumbs-down"></i>
+                        <span>{{ $t('yi-bu-xi-huan') }} ({{ dislikedSongs.length }})</span>
+                    </template>
+                    <i :class="showMarkPanel ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"></i>
                 </button>
             </div>
-            <div class="personal-song-panel">
+            <div v-if="personalSongs.length" class="personal-song-panel">
                 <div v-for="song in personalSongs" :key="song.hash" class="personal-song-item"
                     @click="playPersonalSong(song)">
                     <img :src="song.cover" loading="lazy" alt="" @error="onCoverError">
@@ -67,18 +75,57 @@
                     </button>
                 </div>
             </div>
-            <div v-if="showDisliked && dislikedSongs.length" class="disliked-list">
-                <div v-for="song in dislikedSongs" :key="`dis-${song.hash}`" class="disliked-item">
-                    <img :src="song.cover" loading="lazy" alt="" @error="onCoverError">
-                    <div class="disliked-meta">
-                        <div class="disliked-name">{{ song.name }}</div>
-                        <div class="disliked-author">{{ song.author }}</div>
-                    </div>
-                    <button class="restore-button" @click="restoreDislikedSong(song)">
-                        <i class="fas fa-undo-alt"></i>
-                        <span>{{ $t('qu-xiao-bu-xi-huan') }}</span>
+            <div v-if="showMarkPanel && (redHearts.length || dislikedSongs.length)" class="mark-panel">
+                <div class="mark-tabs">
+                    <button class="mark-tab" :class="{ active: markTab === 'red' }" @click="markTab = 'red'">
+                        <i class="fas fa-heart"></i>
+                        <span>{{ $t('hong-xin-ge-qu') }} ({{ redHearts.length }})</span>
+                    </button>
+                    <button class="mark-tab" :class="{ active: markTab === 'disliked' }" @click="markTab = 'disliked'">
+                        <i class="fas fa-thumbs-down"></i>
+                        <span>{{ $t('yi-bu-xi-huan') }} ({{ dislikedSongs.length }})</span>
                     </button>
                 </div>
+                <template v-if="markTab === 'red'">
+                    <div v-if="redHearts.length" class="mark-list">
+                        <div v-for="song in redHearts" :key="`red-${song.hash}`" class="mark-item redheart-item"
+                            @click="playMarkedSong(song)">
+                            <img :src="song.cover" loading="lazy" alt="" @error="onCoverError">
+                            <div class="mark-meta">
+                                <div class="mark-name">{{ song.name }}</div>
+                                <div class="mark-author">{{ song.author }}</div>
+                            </div>
+                            <button class="restore-button" :title="$t('qu-xiao-hong-xin')"
+                                @click.stop="toggleRedHeart(song)">
+                                <i class="far fa-heart"></i>
+                                <span>{{ $t('qu-xiao-hong-xin') }}</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div v-else class="mark-empty">
+                        <i class="far fa-heart"></i>
+                        <p>{{ $t('zhe-li-shi-mo-du-mei-you') }}</p>
+                    </div>
+                </template>
+                <template v-else>
+                    <div v-if="dislikedSongs.length" class="mark-list">
+                        <div v-for="song in dislikedSongs" :key="`dis-${song.hash}`" class="mark-item disliked-item">
+                            <img :src="song.cover" loading="lazy" alt="" @error="onCoverError">
+                            <div class="mark-meta">
+                                <div class="mark-name">{{ song.name }}</div>
+                                <div class="mark-author">{{ song.author }}</div>
+                            </div>
+                            <button class="restore-button" @click="restoreDislikedSong(song)">
+                                <i class="fas fa-undo-alt"></i>
+                                <span>{{ $t('qu-xiao-bu-xi-huan') }}</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div v-else class="mark-empty">
+                        <i class="fas fa-thumbs-down"></i>
+                        <p>{{ $t('zhe-li-shi-mo-du-mei-you') }}</p>
+                    </div>
+                </template>
             </div>
         </div>
 
@@ -241,8 +288,10 @@ const dismissedFmid = ref(loadDismissedStationFmid());
 const personalSongs = ref([]);
 const personalBuffer = ref([]);
 const dislikedSongs = ref(loadDislikedSongs());
-const showDisliked = ref(false);
 const redHearts = ref(loadRedHearts());
+// 「标记管理」面板：红心/不喜欢合并单入口，tab 切换
+const showMarkPanel = ref(false);
+const markTab = ref('red');
 // 推荐池：0=Alpha 口味 / 1=Beta 风格 / 2=Gamma；切池只影响后续拉取，不动当前播放
 const fmPoolId = ref(loadFmPoolId());
 const fmPools = [
@@ -448,6 +497,21 @@ const restoreDislikedSong = async (song) => {
         console.error('取消不喜欢失败:', error);
         $message.error(t('cao-zuo-shi-bai'));
     }
+};
+
+// 打开面板时定位到有内容的 tab（红心优先），收起时保留原 tab
+const toggleMarkPanel = () => {
+    showMarkPanel.value = !showMarkPanel.value;
+    if (showMarkPanel.value) {
+        markTab.value = redHearts.value.length ? 'red' : 'disliked';
+    }
+};
+
+// 红心列表点击播放：与推荐列表单曲播放同路径（插入当前播放位之后并立即播放）；
+// 无需接管 fmStream——补流引擎对「当前曲不在 FM 歌集」有静默自停机制
+const playMarkedSong = async (song) => {
+    if (!props.playerControl) return;
+    await props.playerControl.addSongToQueue(song.hash, song.name, song.cover, song.author);
 };
 
 // —— 播放进度测量（二期 v2）：audio 为 JS 对象（new Audio）不在 DOM，改纯 watch 时间戳累计 ——
@@ -1078,7 +1142,7 @@ onUnmounted(() => {
     color: var(--radio-name-color);
 }
 
-.disliked-toggle {
+.mark-toggle {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1097,6 +1161,14 @@ onUnmounted(() => {
     }
 }
 
+.mark-heart-icon {
+    color: var(--primary-color);
+}
+
+.mark-chip-divider {
+    opacity: 0.5;
+}
+
 .personal-song-panel {
     display: grid;
     /* minmax(0,1fr) 而非 1fr：裸 1fr 的轨道最小值为内容 min-content，
@@ -1105,17 +1177,55 @@ onUnmounted(() => {
     gap: 10px;
 }
 
-.disliked-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 10px;
+.mark-panel {
     margin-top: 12px;
     padding: 12px;
     border-radius: 12px;
     background: var(--radio-tab-bg);
 }
 
-.disliked-item {
+.mark-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.mark-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border: 1px solid var(--radio-tab-border);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--radio-muted-color);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+        color: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+
+    &.active {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+        color: #fff;
+    }
+}
+
+// 红心上限 500、不喜欢上限 100：超出可视高度走滚动，避免列表撑爆页面
+.mark-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    max-height: 330px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.mark-item {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -1131,33 +1241,74 @@ onUnmounted(() => {
         border-radius: 8px;
         object-fit: cover;
         flex: 0 0 auto;
-        opacity: 0.6;
     }
 }
 
-.disliked-meta {
+// 红心 = 喜欢语义：正常外观 + 可点击播放
+.redheart-item {
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--radio-card-shadow);
+    }
+}
+
+.mark-meta {
     flex: 1;
     min-width: 0;
 }
 
-.disliked-name {
+.mark-name {
     font-size: 13px;
     font-weight: 600;
-    color: var(--radio-muted-color);
+    color: var(--radio-name-color);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-decoration: line-through;
 }
 
-.disliked-author {
+.mark-author {
     margin-top: 2px;
     font-size: 12px;
     color: var(--radio-muted-color);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+// 不喜欢 = 隐藏语义：沿用原版的弱化 + 删除线外观
+.disliked-item img {
+    opacity: 0.6;
+}
+
+.disliked-item .mark-name {
+    color: var(--radio-muted-color);
+    text-decoration: line-through;
+}
+
+.disliked-item .mark-author {
     opacity: 0.7;
+}
+
+.mark-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 28px 0;
+    color: var(--radio-empty-color);
+    font-size: 13px;
+
+    i {
+        font-size: 24px;
+        opacity: 0.5;
+    }
+
+    p {
+        margin: 0;
+    }
 }
 
 .restore-button {

@@ -60,175 +60,167 @@
             </div>
         </div>
 
-        <teleport to="body">
-        <div v-if="isSelectionOpen" class="modal" @click.self="closeSelection">
-            <div class="modal-content">
-                <button class="ghost-button close-button" :title="t('guan-bi-an-niu')" :aria-label="t('guan-bi-an-niu')" @click="closeSelection">
-                    <i class="fas fa-x"></i>
-                </button>
-                <a v-if="currentHelpLink" class="help-link" @click="openHelpLink()" :title="$t('bang-zhu')"
-                    :aria-label="$t('bang-zhu')">
-                    <i class="fas fa-question-circle"></i>
-                </a>
-                <h3>{{ getSettingItem(selectionType)?.selectionTitle }}</h3>
-                <input v-if="isFontSelection()" class="font-search" placeholder="搜索字体..."
-                    v-model="fontSearch" />
-                <ul v-else-if="!isToggleItem(getSettingItem(selectionType)) && isPreventOpenSelectionItem(getSettingItem(selectionType))">
-                    <li v-for="option in getSettingItem(selectionType)?.options || []" :key="option.value"
-                        @click="selectOption(option)">
-                        {{ option.displayText }}
+        <SettingsModal
+            v-model:visible="isSelectionOpen"
+            :title="getSettingItem(selectionType)?.selectionTitle"
+            :help-link="currentHelpLink"
+            @help="openHelpLink">
+            <input v-if="isFontSelection()" class="font-search" placeholder="搜索字体..."
+                v-model="fontSearch" />
+            <ul v-else-if="!isToggleItem(getSettingItem(selectionType)) && isPreventOpenSelectionItem(getSettingItem(selectionType))">
+                <li v-for="option in getSettingItem(selectionType)?.options || []" :key="option.value"
+                    @click="selectOption(option)">
+                    {{ option.displayText }}
+                </li>
+            </ul>
+
+            <ul v-if="selectionType === 'audioOutputDevice'">
+                <li v-if="audioOutputDevicesLoading">正在获取设备列表...</li>
+                <li v-else-if="audioOutputDeviceOptions.length === 0">未检测到音频输出设备</li>
+                <li v-else v-for="option in audioOutputDeviceOptions" :key="option.value"
+                    @click="selectOption(option)">
+                    {{ option.displayText }}
+                </li>
+            </ul>
+
+            <ul v-if="isFontSelection()" class="font-list">
+                <li v-if="fontOptionsLoading">{{ $t('jia-zai-zhong') }}</li>
+                <li v-else-if="fontOptions.length === 0">{{ $t('mo-ren-zi-ti') }}</li>
+                <template v-else v-for="option in fontOptions" :key="option.value">
+                    <li v-if="!fontSearch || option.displayText.toLowerCase().includes(fontSearch.toLowerCase())"
+                        :style="{ fontFamily: option.value }"
+                        @click="selectFontOption(option)"
+                        v-html="fontSearch? option.displayText.replace(
+                            new RegExp(fontSearch, 'ig'),
+                            `<mark>${fontSearch}</mark>`
+                        ): option.displayText">
                     </li>
-                </ul>
+                </template>
 
-                <ul v-if="selectionType === 'audioOutputDevice'">
-                    <li v-if="audioOutputDevicesLoading">正在获取设备列表...</li>
-                    <li v-else-if="audioOutputDeviceOptions.length === 0">未检测到音频输出设备</li>
-                    <li v-else v-for="option in audioOutputDeviceOptions" :key="option.value"
-                        @click="selectOption(option)">
-                        {{ option.displayText }}
-                    </li>
-                </ul>
+            </ul>
 
-                <ul v-if="isFontSelection()" class="font-list">
-                    <li v-if="fontOptionsLoading">{{ $t('jia-zai-zhong') }}</li>
-                    <li v-else-if="fontOptions.length === 0">{{ $t('mo-ren-zi-ti') }}</li>
-                    <template v-else v-for="option in fontOptions" :key="option.value">
-                        <li v-if="!fontSearch || option.displayText.toLowerCase().includes(fontSearch.toLowerCase())"
-                            :style="{ fontFamily: option.value }"
-                            @click="selectFontOption(option)"
-                            v-html="fontSearch? option.displayText.replace(
-                                new RegExp(fontSearch, 'ig'),
-                                `<mark>${fontSearch}</mark>`
-                            ): option.displayText">
-                        </li>
-                    </template>
-                    
-                </ul>
-
-                <div v-if="selectionType === 'highDpi'" class="scale-slider-container">
-                    <div class="scale-slider-label">{{ $t('suo-fang-yin-zi') }}: {{ dpiScale }} <span
-                            class="scale-slider-hint">{{ $t('tiao-zheng-hou-xu-zhong-qi') }}</span></div>
-                    <div class="scale-slider-wrapper">
-                        <input type="range" min="0.5" max="2" step="0.1" v-model="dpiScale" class="scale-slider" />
-                        <div class="scale-marks">
-                            <span>0.5</span>
-                            <span>1.0</span>
-                            <span>1.5</span>
-                            <span>2.0</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div v-if="selectionType === 'apiMode'"
-                    class="api-settings-container">
-                    <div class="api-setting-item">
-                        <label>{{ t('kai-qi') }}/{{ t('guan-bi') }}</label>
-                        <div class="switch-panel">
-                            <button v-for="option in getSettingItem(selectionType)?.options || []" :key="option.value"
-                                :class="{ active: selectedSettings[selectionType].value === option.value }"
-                                @click="selectOption(option)">
-                                {{ option.displayText }}
-                            </button>
-                        </div>
-                    </div>
-                    <div v-if="false" class="api-setting-item">
-                        <label>{{ $t('jian-ting-zhu-ji') }}</label>
-                        <input type="text" placeholder="127.0.0.1" class="api-input" v-model="apiModeForm.host" />
-                    </div>
-                    <div class="api-setting-item">
-                        <label>{{ $t('jian-ting-duan-kou') }}</label>
-                        <input type="number" placeholder="6520" min="1" max="65535" class="api-input" v-model="apiModeForm.port" />
-                    </div>
-                    <div class="api-setting-item">
-                        <label>{{ $t('websocket-jian-ting-lu-jing') }}</label>
-                        <input type="text" spellcheck="false" placeholder="/moekoe" class="api-input" v-model="apiModeForm.wsPath" />
-                    </div>
-                    <div class="api-setting-item row">
-                        <label>{{ $t('allow-lan-request') }}</label>
-                        <button type="button" class="setting-switch" :class="{ active: apiModeForm.host === '0.0.0.0' }"
-                                :aria-checked="apiModeForm.host === '0.0.0.0'" role="switch"
-                                @click.stop="toggleLanApiMode">
-                             <span class="setting-switch-thumb"></span>
-                        </button>
-                    </div>
-                    <div class="api-setting-item">
-                        <label>
-                            {{ $t('websocket-api-url-preview') }}
-                            <span class="btns">
-                                <a :title="t('fu-zhi')" :aria-label="t('fu-zhi')" class="copy-button" @click="copy(apiModeUrlPreview.ws, $event.target)">
-                                    <i class="fas fa-clipboard"></i>
-                                </a>
-                                <a class="help-link normal" @click="openHelpLink('https://music.moekoe.cn/websocket-api.html')" :title="$t('bang-zhu')"
-                                    :aria-label="$t('bang-zhu')">
-                                    <i class="fas fa-question-circle"></i>
-                                </a>
-                            </span>
-                        </label>
-                        <input type="url" spellcheck="false" readonly class="api-input" :value="apiModeUrlPreview.ws" />
-                    </div>
-                    <div class="api-setting-item">
-                        <label>
-                            {{ $t('web-api-url-preview') }}
-                            <span class="btns">
-                                <a :title="t('fu-zhi')" :aria-label="t('fu-zhi')" class="copy-button" @click="copy(apiModeUrlPreview.http, $event.target)">
-                                    <i class="fas fa-clipboard"></i>
-                                </a>
-                                <a class="help-link normal" @click="openHelpLink('https://music.moekoe.cn/api-docs.html')" :title="$t('bang-zhu')"
-                                    :aria-label="$t('bang-zhu')">
-                                    <i class="fas fa-question-circle"></i>
-                                </a>
-                            </span>
-                        </label>
-                        <input type="url" spellcheck="false" readonly class="api-input" :value="apiModeUrlPreview.http" />
-                    </div>
-                    <div v-if="false" class="api-hint">
-                        {{ $t('zhong-qi-hou-sheng-xiao') }}
-                    </div>
-                    <div class="proxy-actions">
-                        <button class="primary" @click="saveApiModeUrl">
-                            {{ $t('bao-cun-she-zhi-an-niu') }}
-                        </button>
-                    </div>
-                </div>
-                <div v-if="selectionType === 'apiBaseUrlMode' && selectedSettings.apiBaseUrlMode.value === 'custom'"
-                    class="api-settings-container">
-                    <div class="api-setting-item">
-                        <input type="text" v-model="apiBaseUrlForm.url" class="api-input"
-                            :placeholder="`RPC地址（留空使用默认：${defaultApiBaseUrl}）`" />
-                    </div>
-                    <div class="proxy-actions">
-                        <button @click="testApiBaseUrl" :disabled="apiBaseUrlForm.testing" class="test-button">
-                            {{ apiBaseUrlForm.testing ? $t('zheng-zai-ce-shi') : $t('ce-shi-lian-jie') }}
-                        </button>
-                        <button class="primary" @click="saveApiBaseUrl">
-                            {{ $t('bao-cun-she-zhi-an-niu') }}
-                        </button>
-                    </div>
-                    <div v-if="apiBaseUrlForm.testResult" :class="['proxy-test-result', apiBaseUrlForm.testStatus]">
-                        {{ apiBaseUrlForm.testResult }}
-                    </div>
-                </div>
-                <div v-if="selectionType === 'proxy' && selectedSettings.proxy.value === 'on'"
-                    class="proxy-settings-container">
-                    <div class="api-setting-item">
-                        <input type="text" v-model="proxyForm.url" class="api-input"
-                            :placeholder="$t('dai-li-placeholder')" />
-                    </div>
-                    <div class="proxy-actions">
-                        <button @click="testProxyConnection" :disabled="proxyForm.testing" class="test-button">
-                            {{ proxyForm.testing ? $t('zheng-zai-ce-shi') : $t('ce-shi-lian-jie') }}
-                        </button>
-                        <button class="primary" @click="saveProxy">
-                            {{ $t('bao-cun-she-zhi-an-niu') }}
-                        </button>
-                    </div>
-                    <div v-if="proxyForm.testResult" :class="['proxy-test-result', proxyForm.testStatus]">
-                        {{ proxyForm.testResult }}
+            <div v-if="selectionType === 'highDpi'" class="scale-slider-container">
+                <div class="scale-slider-label">{{ $t('suo-fang-yin-zi') }}: {{ dpiScale }} <span
+                        class="scale-slider-hint">{{ $t('tiao-zheng-hou-xu-zhong-qi') }}</span></div>
+                <div class="scale-slider-wrapper">
+                    <input type="range" min="0.5" max="2" step="0.1" v-model="dpiScale" class="scale-slider" />
+                    <div class="scale-marks">
+                        <span>0.5</span>
+                        <span>1.0</span>
+                        <span>1.5</span>
+                        <span>2.0</span>
                     </div>
                 </div>
             </div>
-        </div>
-        </teleport>
+
+            <div v-if="selectionType === 'apiMode'"
+                class="api-settings-container">
+                <div class="api-setting-item">
+                    <label>{{ t('kai-qi') }}/{{ t('guan-bi') }}</label>
+                    <div class="switch-panel">
+                        <button v-for="option in getSettingItem(selectionType)?.options || []" :key="option.value"
+                            :class="{ active: selectedSettings[selectionType].value === option.value }"
+                            @click="selectOption(option)">
+                            {{ option.displayText }}
+                        </button>
+                    </div>
+                </div>
+                <div v-if="false" class="api-setting-item">
+                    <label>{{ $t('jian-ting-zhu-ji') }}</label>
+                    <input type="text" placeholder="127.0.0.1" class="api-input" v-model="apiModeForm.host" />
+                </div>
+                <div class="api-setting-item">
+                    <label>{{ $t('jian-ting-duan-kou') }}</label>
+                    <input type="number" placeholder="6520" min="1" max="65535" class="api-input" v-model="apiModeForm.port" />
+                </div>
+                <div class="api-setting-item">
+                    <label>{{ $t('websocket-jian-ting-lu-jing') }}</label>
+                    <input type="text" spellcheck="false" placeholder="/moekoe" class="api-input" v-model="apiModeForm.wsPath" />
+                </div>
+                <div class="api-setting-item row">
+                    <label>{{ $t('allow-lan-request') }}</label>
+                    <button type="button" class="setting-switch" :class="{ active: apiModeForm.host === '0.0.0.0' }"
+                            :aria-checked="apiModeForm.host === '0.0.0.0'" role="switch"
+                            @click.stop="toggleLanApiMode">
+                         <span class="setting-switch-thumb"></span>
+                    </button>
+                </div>
+                <div class="api-setting-item">
+                    <label>
+                        {{ $t('websocket-api-url-preview') }}
+                        <span class="btns">
+                            <a :title="t('fu-zhi')" :aria-label="t('fu-zhi')" class="copy-button" @click="copy(apiModeUrlPreview.ws, $event.target)">
+                                <i class="fas fa-clipboard"></i>
+                            </a>
+                            <a class="help-link normal" @click="openHelpLink('https://music.moekoe.cn/websocket-api.html')" :title="$t('bang-zhu')"
+                                :aria-label="$t('bang-zhu')">
+                                <i class="fas fa-question-circle"></i>
+                            </a>
+                        </span>
+                    </label>
+                    <input type="url" spellcheck="false" readonly class="api-input" :value="apiModeUrlPreview.ws" />
+                </div>
+                <div class="api-setting-item">
+                    <label>
+                        {{ $t('web-api-url-preview') }}
+                        <span class="btns">
+                            <a :title="t('fu-zhi')" :aria-label="t('fu-zhi')" class="copy-button" @click="copy(apiModeUrlPreview.http, $event.target)">
+                                <i class="fas fa-clipboard"></i>
+                            </a>
+                            <a class="help-link normal" @click="openHelpLink('https://music.moekoe.cn/api-docs.html')" :title="$t('bang-zhu')"
+                                :aria-label="$t('bang-zhu')">
+                                <i class="fas fa-question-circle"></i>
+                            </a>
+                        </span>
+                    </label>
+                    <input type="url" spellcheck="false" readonly class="api-input" :value="apiModeUrlPreview.http" />
+                </div>
+                <div v-if="false" class="api-hint">
+                    {{ $t('zhong-qi-hou-sheng-xiao') }}
+                </div>
+                <div class="proxy-actions">
+                    <button class="primary" @click="saveApiModeUrl">
+                        {{ $t('bao-cun-she-zhi-an-niu') }}
+                    </button>
+                </div>
+            </div>
+            <div v-if="selectionType === 'apiBaseUrlMode' && selectedSettings.apiBaseUrlMode.value === 'custom'"
+                class="api-settings-container">
+                <div class="api-setting-item">
+                    <input type="text" v-model="apiBaseUrlForm.url" class="api-input"
+                        :placeholder="`RPC地址（留空使用默认：${defaultApiBaseUrl}）`" />
+                </div>
+                <div class="proxy-actions">
+                    <button @click="testApiBaseUrl" :disabled="apiBaseUrlForm.testing" class="test-button">
+                        {{ apiBaseUrlForm.testing ? $t('zheng-zai-ce-shi') : $t('ce-shi-lian-jie') }}
+                    </button>
+                    <button class="primary" @click="saveApiBaseUrl">
+                        {{ $t('bao-cun-she-zhi-an-niu') }}
+                    </button>
+                </div>
+                <div v-if="apiBaseUrlForm.testResult" :class="['proxy-test-result', apiBaseUrlForm.testStatus]">
+                    {{ apiBaseUrlForm.testResult }}
+                </div>
+            </div>
+            <div v-if="selectionType === 'proxy' && selectedSettings.proxy.value === 'on'"
+                class="proxy-settings-container">
+                <div class="api-setting-item">
+                    <input type="text" v-model="proxyForm.url" class="api-input"
+                        :placeholder="$t('dai-li-placeholder')" />
+                </div>
+                <div class="proxy-actions">
+                    <button @click="testProxyConnection" :disabled="proxyForm.testing" class="test-button">
+                        {{ proxyForm.testing ? $t('zheng-zai-ce-shi') : $t('ce-shi-lian-jie') }}
+                    </button>
+                    <button class="primary" @click="saveProxy">
+                        {{ $t('bao-cun-she-zhi-an-niu') }}
+                    </button>
+                </div>
+                <div v-if="proxyForm.testResult" :class="['proxy-test-result', proxyForm.testStatus]">
+                    {{ proxyForm.testResult }}
+                </div>
+            </div>
+        </SettingsModal>
 
         <!-- 快捷键设置弹窗 -->
         <teleport to="body">
@@ -263,6 +255,7 @@ import { ref, onMounted, getCurrentInstance, onUnmounted, reactive, computed } f
 import { useI18n } from 'vue-i18n';
 import { MoeAuthStore } from '../stores/store';
 import ExtensionManager from '@/components/ExtensionManager.vue';
+import SettingsModal from '@/components/SettingsModal.vue';
 import { applyCustomFont, requestMicrophonePermission } from '../utils/utils';
 import { DEFAULT_API_BASE_URL, validateApiBaseUrl, testApiBaseUrl as testApiBaseUrlRequest } from '@/utils/apiBaseUrl';
 import { useSettingsConfig } from '@/config/settings';
@@ -1397,47 +1390,7 @@ $shadow-medium: rgba(0, 0, 0, 0.18);
     margin-left: 8px;
 }
 
-.modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: fadeIn 0.3s ease-in-out;
-    z-index: 999;
-}
-
 .modal-content {
-    background: white;
-    padding: 25px;
-    border-radius: 12px;
-    width: 90%;
-    max-width: 400px;
-    text-align: center;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
-    animation: slideIn 0.3s ease-in-out;
-    position: relative;
-    max-height: 50vh;
-    overflow: hidden;
-    overscroll-behavior: contain;
-    display: flex;
-    flex-direction: column;
-
-    &:has(>.api-settings-container) {
-        max-height: 70vh;
-    }
-
-    h3 {
-        flex: 0 0 auto;
-        font-size: 20px;
-        margin-bottom: 20px;
-        color: #333;
-    }
-
     .font-search {
         padding: 12px;
         margin: 6px 0;
@@ -1486,31 +1439,6 @@ $shadow-medium: rgba(0, 0, 0, 0.18);
         &:hover {
             background-color: $primary;
         }
-
-        &.ghost-button {
-            margin: 0;
-            padding: 0;
-            border: none;
-            min-width: auto;
-            background-color: transparent;
-
-            &:hover {
-                opacity: 0.6;
-            }
-        }
-
-        &.close-button {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            font-size: 18px;
-            color: var(--text-color);
-        }
-    }
-
-    > button {
-        align-self: center;
-        min-width: 96px;
     }
 
     .switch-panel {
@@ -1562,16 +1490,6 @@ $shadow-medium: rgba(0, 0, 0, 0.18);
 
     to {
         opacity: 1;
-    }
-}
-
-@keyframes slideIn {
-    from {
-        transform: translateY(-20px);
-    }
-
-    to {
-        transform: translateY(0);
     }
 }
 

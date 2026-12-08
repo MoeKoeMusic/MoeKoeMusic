@@ -79,6 +79,9 @@
                     <i class="fas fa-arrow-up-right-from-square"></i>
                     上架&举报
                 </button>
+                <button class="extension-btn ghost" @click="toggleSettingsModal" :title="t('she-zhi')">
+                    <i class="fas fa-cog"></i>
+                </button>
             </div>
         </div>
 
@@ -293,6 +296,26 @@
                 <p>{{ marketPlugins.length === 0 ? '插件市场当前没有可展示的插件。' : '换个关键词或筛选范围试试。' }}</p>
             </div>
         </div>
+
+        <SettingsModal :title="`插件市场 ${t('she-zhi')}`" v-model:visible="isSettingsModalOpen">
+            <form class="market-settings" autocomplete="off"
+                @reset.prevent="resetMarketSettings" @submit.prevent="saveMarketSettings">
+                <div class="settings-item">
+                    <label for="market-baseurl">插件市场 Base URL</label>
+                    <input id="market-baseurl" type="url" placeholder="https://raw.githubusercontent.com/" v-model="marketSettings.baseUrl">
+                </div>
+
+                <div class="settings-item">
+                    <label for="market-pagesize">插件市场每页插件数</label>
+                    <input id="market-pagesize" type="number" placeholder="5" min="1" max="10" v-model="marketSettings.pageSize">
+                </div>
+
+                <div class="settings-actions">
+                    <button class="extension-btn" type="reset">重置</button>
+                    <button class="extension-btn" type="submit">{{ t('bao-cun-she-zhi-an-niu') }}</button>
+                </div>
+            </form>
+        </SettingsModal>
     </template>
     <div v-else class="extensions-empty">
         <div class="empty-icon">
@@ -303,12 +326,19 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { computed, ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import SettingsModal from './SettingsModal.vue';
 
 const { t } = useI18n()
-const MARKET_URL = 'https://raw.githubusercontent.com/MoeKoeMusic/MoeKoeMusic-Plugins/refs/heads/main/plugins.json'
-const MARKET_PAGE_SIZE = 5
+
+const DEFAULT_MARKET_SETTINGS = {
+    baseUrl: 'https://raw.githubusercontent.com/',
+    pageSize: 5
+}
+const marketSettings = reactive({...DEFAULT_MARKET_SETTINGS});
+
+const MARKET_PATH = 'MoeKoeMusic/MoeKoeMusic-Plugins/refs/heads/main/plugins.json'
 const MARKET_FILTER_ALL = 'all'
 const MARKET_FILTER_OPTIONS = [
     { value: MARKET_FILTER_ALL, label: '全部' },
@@ -327,6 +357,7 @@ const marketError = ref('')
 const marketSearch = ref('')
 const marketFilter = ref(MARKET_FILTER_ALL)
 const isMarketFilterOpen = ref(false)
+const isSettingsModalOpen = ref(false);
 const marketFilterRef = ref(null)
 const marketPage = ref(1)
 const marketActionLoading = ref('')
@@ -371,12 +402,14 @@ const filteredMarketPlugins = computed(() => {
 })
 
 const marketTotalPages = computed(() => {
-    return Math.max(1, Math.ceil(filteredMarketPlugins.value.length / MARKET_PAGE_SIZE))
+    const pageSize = marketSettings.pageSize || DEFAULT_MARKET_SETTINGS.pageSize;
+    return Math.max(1, Math.ceil(filteredMarketPlugins.value.length / pageSize))
 })
 
 const pagedMarketPlugins = computed(() => {
-    const start = (marketPage.value - 1) * MARKET_PAGE_SIZE
-    return filteredMarketPlugins.value.slice(start, start + MARKET_PAGE_SIZE)
+    const pageSize = marketSettings.pageSize || DEFAULT_MARKET_SETTINGS.pageSize;
+    const start = (marketPage.value - 1) * pageSize
+    return filteredMarketPlugins.value.slice(start, start + pageSize)
 })
 
 watch([marketSearch, marketFilter], () => {
@@ -398,6 +431,29 @@ watch(currentView, async view => {
         await fetchMarketPlugins()
     }
 })
+
+const toggleSettingsModal = () => isSettingsModalOpen.value = !isSettingsModalOpen.value;
+
+const saveMarketSettings = () => {
+    if(marketSettings === DEFAULT_MARKET_SETTINGS) return;
+    try {
+        localStorage.setItem('extension-market-settings', JSON.stringify(marketSettings));
+        $message.success('保存成功');
+    } catch(e) {
+        $message.error(`${t('bao-cun-she-zhi-shi-bai')}, ${e.message}`);
+        console.error(`[ExtensionManager] ${t('bao-cun-she-zhi-shi-bai')}`, e);
+    }
+    toggleSettingsModal();
+}
+
+const resetMarketSettings = async () => {
+    if(await $modal.confirm('确定要重置设置吗？')) {
+        localStorage.removeItem('extension-market-settings');
+        Object.assign(marketSettings, DEFAULT_MARKET_SETTINGS);
+        $message.success('已重置设置');
+        toggleSettingsModal();
+    }
+}
 
 const refreshExtensions = async (reload = false) => {
     extensionsLoading.value = true
@@ -432,7 +488,8 @@ const fetchMarketPlugins = async (force = false) => {
     marketError.value = ''
 
     try {
-        const response = await fetch(MARKET_URL, {
+        const url = new URL(MARKET_PATH, marketSettings.baseUrl || DEFAULT_MARKET_SETTINGS.baseUrl);
+        const response = await fetch(url, {
             method: 'GET',
             cache: 'no-store'
         })
@@ -920,6 +977,14 @@ onMounted(async () => {
         currentAppVersion.value = localStorage.getItem('version')
         await refreshExtensions()
     }
+
+    const storedMarketSettings = localStorage.getItem('extension-market-settings');
+    if(storedMarketSettings) try {
+        const _marketSettings = JSON.parse(storedMarketSettings);
+        Object.assign(marketSettings, _marketSettings);
+    } catch(e) {
+        console.error('[ExtensionManager] error while stored market settings parsing', e);
+    }
 })
 
 onBeforeUnmount(() => {
@@ -1230,6 +1295,12 @@ $border-dark: #232527;
     &.small {
         padding: 6px 10px;
         font-size: 12px;
+    }
+
+    &.ghost {
+        color: var(--text-color);
+        background-color: transparent;
+        padding: 8px;
     }
 }
 
@@ -1649,6 +1720,36 @@ $border-dark: #232527;
     .extension-actions,
     .market-status-group {
         justify-content: flex-start;
+    }
+}
+
+.market-settings {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    .settings-item {
+        display: flex;
+        align-items: start;
+        flex-direction: column;
+
+        >input {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin: 6px 0;
+            outline: 0;
+            border: 0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+    }
+
+    .settings-actions {
+        display: inline-flex;
+        justify-content: end;
+        gap: 16px;
     }
 }
 </style>

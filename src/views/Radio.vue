@@ -43,7 +43,7 @@
 
         <div v-if="personalSongs.length || redHearts.length || dislikedSongs.length" class="personal-section">
             <div class="personal-panel-header">
-                <span class="personal-panel-title">{{ $t('tui-jian-ge-qu') }}</span>
+                <h2 class="section-title">{{ $t('tui-jian-ge-qu') }}</h2>
                 <button v-if="redHearts.length || dislikedSongs.length" class="mark-toggle" @click="toggleMarkPanel">
                     <template v-if="redHearts.length">
                         <i class="fas fa-heart mark-heart-icon"></i>
@@ -1134,12 +1134,10 @@ onUnmounted(() => {
     align-items: center;
     justify-content: space-between;
     margin: 0 0 12px;
-}
 
-.personal-panel-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--radio-name-color);
+    .section-title {
+        margin: 0;
+    }
 }
 
 .mark-toggle {

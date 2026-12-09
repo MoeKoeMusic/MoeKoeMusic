@@ -51,7 +51,7 @@
                     </template>
                     <span v-if="redHearts.length && dislikedSongs.length" class="mark-chip-divider">·</span>
                     <template v-if="dislikedSongs.length">
-                        <i class="fas fa-thumbs-down"></i>
+                        <i class="fas fa-heart-crack"></i>
                         <span>{{ $t('yi-bu-xi-huan') }} ({{ dislikedSongs.length }})</span>
                     </template>
                     <i :class="showMarkPanel ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"></i>
@@ -71,7 +71,7 @@
                         <i :class="isRedHearted(song.hash) ? 'fas fa-heart' : 'far fa-heart'"></i>
                     </button>
                     <button class="dislike-button" :title="$t('bu-xi-huan')" @click.stop="dislikePersonalSong(song)">
-                        <i class="fas fa-thumbs-down"></i>
+                        <i class="fas fa-heart-crack"></i>
                     </button>
                 </div>
             </div>
@@ -82,7 +82,7 @@
                         <span>{{ $t('hong-xin-ge-qu') }} ({{ redHearts.length }})</span>
                     </button>
                     <button class="mark-tab" :class="{ active: markTab === 'disliked' }" @click="markTab = 'disliked'">
-                        <i class="fas fa-thumbs-down"></i>
+                        <i class="fas fa-heart-crack"></i>
                         <span>{{ $t('yi-bu-xi-huan') }} ({{ dislikedSongs.length }})</span>
                     </button>
                 </div>
@@ -122,7 +122,7 @@
                         </div>
                     </div>
                     <div v-else class="mark-empty">
-                        <i class="fas fa-thumbs-down"></i>
+                        <i class="fas fa-heart-crack"></i>
                         <p>{{ $t('zhe-li-shi-mo-du-mei-you') }}</p>
                     </div>
                 </template>

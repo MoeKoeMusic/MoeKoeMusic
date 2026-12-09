@@ -297,22 +297,29 @@
             </div>
         </div>
 
-        <SettingsModal :title="`插件市场 ${t('she-zhi')}`" v-model:visible="isSettingsModalOpen">
+        <SettingsModal :title="`插件市场 ${t('she-zhi')}`" v-model:visible="isSettingsModalOpen"
+            help-link="">
             <form class="market-settings" autocomplete="off"
                 @reset.prevent="resetMarketSettings" @submit.prevent="saveMarketSettings">
-                <div class="settings-item">
-                    <label for="market-baseurl">插件市场 Base URL</label>
-                    <input id="market-baseurl" type="url" placeholder="https://raw.githubusercontent.com/" v-model="marketSettings.baseUrl">
-                </div>
 
                 <div class="settings-item">
                     <label for="market-pagesize">插件市场每页插件数</label>
                     <input id="market-pagesize" type="number" placeholder="5" min="1" max="10" v-model="marketSettings.pageSize">
                 </div>
 
+                <div class="settings-item">
+                    <label for="market-baseurl">插件市场 Base URL</label>
+                    <input id="market-baseurl" type="url" placeholder="https://raw.githubusercontent.com/" v-model="marketSettings.baseUrl">
+                </div>
+
+                <div class="settings-item">
+                    <label for="market-indexfile">插件市场索引文件</label>
+                    <input id="market-indexfile" type="string" placeholder=".../plugins.json" v-model="marketSettings.pluginsIndexFile">
+                </div>
+
                 <div class="settings-actions">
-                    <button class="extension-btn" type="reset">重置</button>
-                    <button class="extension-btn" type="submit">{{ t('bao-cun-she-zhi-an-niu') }}</button>
+                    <button class="extension-btn danger" type="reset">重置</button>
+                    <button class="extension-btn primary" type="submit">{{ t('bao-cun-she-zhi-an-niu') }}</button>
                 </div>
             </form>
         </SettingsModal>
@@ -334,11 +341,11 @@ const { t } = useI18n()
 
 const DEFAULT_MARKET_SETTINGS = {
     baseUrl: 'https://raw.githubusercontent.com/',
+    pluginsIndexFile: 'MoeKoeMusic/MoeKoeMusic-Plugins/refs/heads/main/plugins.json',
     pageSize: 5
 }
 const marketSettings = reactive({...DEFAULT_MARKET_SETTINGS});
 
-const MARKET_PATH = 'MoeKoeMusic/MoeKoeMusic-Plugins/refs/heads/main/plugins.json'
 const MARKET_FILTER_ALL = 'all'
 const MARKET_FILTER_OPTIONS = [
     { value: MARKET_FILTER_ALL, label: '全部' },
@@ -488,7 +495,7 @@ const fetchMarketPlugins = async (force = false) => {
     marketError.value = ''
 
     try {
-        const url = new URL(MARKET_PATH, marketSettings.baseUrl || DEFAULT_MARKET_SETTINGS.baseUrl);
+        const url = new URL(marketSettings.pluginsIndexFile, marketSettings.baseUrl || DEFAULT_MARKET_SETTINGS.baseUrl);
         const response = await fetch(url, {
             method: 'GET',
             cache: 'no-store'
@@ -1725,9 +1732,11 @@ $border-dark: #232527;
 
 .market-settings {
     width: 100%;
+    height: 100%;
     display: flex;
     flex-direction: column;
     gap: 16px;
+    overflow: auto;
 
     .settings-item {
         display: flex;
@@ -1740,7 +1749,7 @@ $border-dark: #232527;
             padding: 12px;
             margin: 6px 0;
             outline: 0;
-            border: 0;
+            border: 1px solid var(--border-color);
             border-radius: 8px;
             font-size: 1em;
         }
@@ -1750,6 +1759,7 @@ $border-dark: #232527;
         display: inline-flex;
         justify-content: end;
         gap: 16px;
+        padding-bottom: 8px;
     }
 }
 </style>

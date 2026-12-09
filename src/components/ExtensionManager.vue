@@ -298,7 +298,7 @@
         </div>
 
         <SettingsModal :title="`插件市场 ${t('she-zhi')}`" v-model:visible="isSettingsModalOpen"
-            help-link="">
+            help-link="https://music.moekoe.cn/extension-market-settings" @help="openHelpLink">
             <form class="market-settings" autocomplete="off"
                 @reset.prevent="resetMarketSettings" @submit.prevent="saveMarketSettings">
 
@@ -314,7 +314,7 @@
 
                 <div class="settings-item">
                     <label for="market-indexfile">插件市场索引文件</label>
-                    <input id="market-indexfile" type="string" placeholder=".../plugins.json" v-model="marketSettings.pluginsIndexFile">
+                    <input id="market-indexfile" type="string" spellcheck="false" placeholder=".../plugins.json" v-model="marketSettings.pluginsIndexFile">
                 </div>
 
                 <div class="settings-actions">
@@ -335,6 +335,7 @@
 <script setup>
 import { computed, ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { openHelpLink } from '../utils/utils';
 import SettingsModal from './SettingsModal.vue';
 
 const { t } = useI18n()

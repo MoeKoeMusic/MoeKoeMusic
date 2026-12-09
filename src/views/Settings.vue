@@ -256,7 +256,7 @@ import { useI18n } from 'vue-i18n';
 import { MoeAuthStore } from '../stores/store';
 import ExtensionManager from '@/components/ExtensionManager.vue';
 import SettingsModal from '@/components/SettingsModal.vue';
-import { applyCustomFont, requestMicrophonePermission } from '../utils/utils';
+import { applyCustomFont, openHelpLink, requestMicrophonePermission } from '../utils/utils';
 import { DEFAULT_API_BASE_URL, validateApiBaseUrl, testApiBaseUrl as testApiBaseUrlRequest } from '@/utils/apiBaseUrl';
 import { useSettingsConfig } from '@/config/settings';
 import { ONBOARDING_GUIDE_EVENT } from '@/config/onboardingGuide';
@@ -445,16 +445,6 @@ const openSelection = (type, helpLink) => {
 
     if (type === 'audioOutputDevice') {
         void loadAudioOutputDevices();
-    }
-};
-
-const openHelpLink = (url) => {
-    url = url || currentHelpLink.value;
-    if (!url) return;
-    if (isElectron()) {
-        window.electron.ipcRenderer.send('open-url', url);
-    } else {
-        window.open(url, '_blank');
     }
 };
 

@@ -358,7 +358,7 @@ const lyricsFlag = ref(false);
 // 辅助函数
 const { isElectron, throttle, getVip, desktopLyrics } = useHelpers(t);
 
-const { toggleMiniPlayer } = window.electronAPI;
+const toggleMiniPlayer = window.electronAPI?.toggleMiniPlayer;
 
 // Easter Egg 相关
 const easterEggImages = [

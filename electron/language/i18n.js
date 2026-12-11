@@ -213,6 +213,41 @@ const translations = {
     'install-now': '지금 설치',
     'install-later': '나중에',
     'non-update': '현재 환경에서는 온라인 업데이트를 지원하지 않습니다. 공식 웹사이트 또는 앱 스토어에서 최신 버전을 다운로드하세요.'
+  },
+  'ar': {
+    'project-home': 'صفحة المشروع',
+    'report-bug': 'الإبلاغ عن مشكلة',
+    'prev-track': 'السابق',
+    'pause': 'إيقاف مؤقت',
+    'play': 'تشغيل',
+    'next-track': 'التالي',
+    'check-updates': 'التحقق من التحديثات',
+    'restart-app': 'إعادة التشغيل',
+    'show-hide': 'إظهار/إخفاء',
+    'quit': 'إنهاء',
+    'no-lyrics': 'لا توجد كلمات',
+    'desktop-lyrics-closed': 'أُغلقت كلمات سطح المكتب',
+    'now-playing': 'قيد التشغيل: ',
+    'error': 'خطأ',
+    'init-error': 'حدث خطأ أثناء تهيئة التطبيق.',
+    'api-error': 'تعذّر تشغيل خدمة API!',
+    'ok': 'حسنًا',
+    'shortcut-failed': 'تعذّر تسجيل الاختصارات',
+    'hint': 'تنبيه',
+    'update-timeout': 'انتهت مهلة الاتصال بخادم التحديثات',
+    'update-failed': 'تعذّر التحقق من التحديثات',
+    'new-version': 'يتوفر إصدار جديد',
+    'new-version-msg': 'يتوفر الإصدار {version}\n\n{notes}',
+    'no-release-notes': 'لا توجد ملاحظات للإصدار',
+    'update-now': 'التحديث الآن',
+    'later': 'لاحقًا',
+    'update-hint': 'تحديث',
+    'already-latest': 'لديك أحدث إصدار',
+    'update-ready': 'التحديث جاهز',
+    'update-ready-msg': 'نُزّل التحديث. هل تريد تثبيته الآن؟',
+    'install-now': 'التثبيت الآن',
+    'install-later': 'لاحقًا',
+    'non-update': 'التحديث عبر الإنترنت غير متاح في هذه البيئة. نزّل أحدث إصدار من الموقع الرسمي أو من متجر التطبيقات.'
   }
 };
 
@@ -230,6 +265,7 @@ function getLocale() {
   if (systemLang.startsWith('ru')) return 'ru';
   if (systemLang.startsWith('ja')) return 'ja';
   if (systemLang.startsWith('ko')) return 'ko';
+  if (systemLang.startsWith('ar')) return 'ar';
   if (systemLang.startsWith('en')) return 'en';
   return 'zh-CN'; // fallback
 }

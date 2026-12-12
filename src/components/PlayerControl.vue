@@ -873,6 +873,11 @@ const isBlobUrl = (url) => typeof url === 'string' && url.startsWith('blob:');
 
 const isLocalSong = (song) => !!song?.isLocal || String(song?.hash || '').startsWith('local_');
 
+const isSongUrlExpired = (song) => {
+    if(!song.queryAt) return true;
+    return Date.now() - song.queryAt > 3600000;
+}
+
 const toPlayerSong = (song) => {
     if (!isLocalSong(song)) return song;
     const { file, handle, ...playerSong } = song;
@@ -1093,6 +1098,15 @@ const resumePlayback = async () => {
     } else if (!audio.src) {
         console.log('[PlayerControl] 音频源为空，尝试重新设置');
         if (currentSong.value.url && !isLocalSong(currentSong.value)) {
+            if(isSongUrlExpired(currentSong.value)) {
+                console.log('[PlayerControl] 重新获取当前歌曲 url');
+                const song = currentSong.value;
+                const result = await addSongToQueue(song.hash, song.name, song.img, song.author);
+                if (result && result.song) {
+                    playSong(result.song);
+                    return true;
+                }
+            }
             console.log('[PlayerControl] 从当前歌曲获取URL:', currentSong.value.url);
             audio.src = currentSong.value.url;
         } else {
@@ -1764,6 +1778,10 @@ onMounted(() => {
             // 如果有URL，恢复播放源
             if (savedSong.url) {
                 if (!isLocalSong(savedSong)) {
+                    if(isSongUrlExpired(savedSong)) {
+                        console.log('[PlayerControl] 缓存 url 已过期');
+                        return;
+                    }
                     console.log('[PlayerControl] 从缓存恢复音频源:', savedSong.url);
                     audio.src = savedSong.url;
                 }

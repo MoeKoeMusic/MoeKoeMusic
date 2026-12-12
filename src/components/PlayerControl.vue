@@ -552,7 +552,7 @@ const volumeValueStyle = computed(() => {
 });
 
 const lyricsHandler = useLyricsHandler(t);
-const { lyricsData, originalLyrics, showLyrics, scrollAmount, SongTips, lyricsMode, toggleLyrics, getLyrics, highlightCurrentChar, resetLyricsHighlight, getCurrentLineText, scrollToCurrentLine, toggleLyricsMode } = lyricsHandler;
+const { lyricsData, originalLyrics, showLyrics, scrollAmount, SongTips, lyricsMode, toggleLyrics, getLyrics, loadLocalLyrics, highlightCurrentChar, resetLyricsHighlight, getCurrentLineText, scrollToCurrentLine, toggleLyricsMode } = lyricsHandler;
 
 const currentLyricsLineIndex = computed(() => {
     if (!lyricsData.value || lyricsData.value.length === 0) return -1;
@@ -604,7 +604,7 @@ const { playbackModes, currentPlaybackModeIndex, currentPlaybackMode, playedSong
 const mediaSession = useMediaSession();
 
 const songQueue = useSongQueue(t, musicQueueStore, queueList);
-const { currentSong, NextSong, addSongToQueue, addCloudMusicToQueue, addLocalMusicToQueue, addLocalPlaylistToQueue, addToNext, getPlaylistAllSongs, addPlaylistToQueue, addCloudPlaylistToQueue, restoreLocalSongCover } = songQueue;
+const { currentSong, NextSong, addSongToQueue, addCloudMusicToQueue, addLocalMusicToQueue, addLocalPlaylistToQueue, addToNext, getPlaylistAllSongs, addPlaylistToQueue, addCloudPlaylistToQueue, restoreLocalSongCover, getLocalSongLyrics } = songQueue;
 
 const resetTrackTimeline = () => {
     currentTime.value = 0;
@@ -780,12 +780,9 @@ let pendingLyricsHash = '';
 let pendingLyricsPromise = null;
 let lastLyricsRetryAt = 0;
 const getCurrentLyrics = async () => {
-    const hash = currentSong.value.hash;
+    const song = currentSong.value;
+    const hash = song.hash;
     if (!hash) return false;
-    if (String(hash).startsWith('local_')) {
-        SongTips.value = t('zan-wu-ge-ci');
-        return false;
-    }
 
     if (pendingLyricsHash === hash && pendingLyricsPromise) {
         return pendingLyricsPromise;
@@ -793,6 +790,12 @@ const getCurrentLyrics = async () => {
 
     pendingLyricsHash = hash;
     pendingLyricsPromise = (async () => {
+        // 本地音乐读取同名的 krc / lrc 歌词文件
+        if (String(hash).startsWith('local_')) {
+            const localLyrics = await getLocalSongLyrics(song);
+            isLyrics = loadLocalLyrics(localLyrics);
+            return isLyrics;
+        }
         isLyrics = await getLyrics(hash);
         return isLyrics;
     })();
@@ -808,6 +811,8 @@ const getCurrentLyrics = async () => {
 };
 const retryMissingLyrics = () => {
     if (isLyrics === false || pendingLyricsPromise) return;
+    // 本地歌词只读取一次，不做网络重试
+    if (String(currentSong.value?.hash || '').startsWith('local_')) return;
 
     const now = Date.now();
     if (now - lastLyricsRetryAt < 1000) return;
@@ -1068,6 +1073,8 @@ const playSong = async (song) => {
                 ...savedLocalSong,
                 url: ''
             }));
+            // 本地音乐尝试加载同名歌词文件
+            getCurrentLyrics();
             window.electron?.ipcRenderer?.send('current-song-updated');
             return;
         }

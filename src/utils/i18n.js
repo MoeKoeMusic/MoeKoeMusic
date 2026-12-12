@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n';
+import ar from '../language/ar.json';
 import en from '../language/en.json';
 import ja from '../language/ja.json';
 import ko from '../language/ko.json';
@@ -7,6 +8,7 @@ import zh_CN from '../language/zh-CN.json';
 import zh_TW from '../language/zh-TW.json';
 
 const messages = {
+  ar,
   en,
   ja,
   ko,

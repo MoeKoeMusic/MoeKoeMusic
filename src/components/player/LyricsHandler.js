@@ -16,7 +16,14 @@ export default function useLyricsHandler(t) {
     const toggleLyrics = (hash, currentTime) => {
         showLyrics.value = !showLyrics.value;
         if (isLocalHash(hash)) {
-            SongTips.value = t('zan-wu-ge-ci');
+            SongTips.value = lyricsData.value.length ? '' : t('zan-wu-ge-ci');
+            if (showLyrics.value) {
+                nextTick(() => {
+                    const currentLineIndex = getCurrentLineIndex(currentTime);
+                    if (currentLineIndex !== -1) scrollToCurrentLine(currentLineIndex);
+                    else centerFirstLine();
+                });
+            }
             return showLyrics.value;
         }
 
@@ -78,11 +85,11 @@ export default function useLyricsHandler(t) {
         }
     };
 
-    // 解析歌词
-    const parseLyrics = (text, parseTranslation = true) => {
+    // 解析 KRC 歌词（返回歌词行数组）
+    const parseKrcLyrics = (text, parseTranslation = true) => {
         let translationLyrics = [];
         let romanizationLyrics = [];
-        const lines = text.split(/\r?\n/);
+        const lines = String(text || '').split(/\r?\n/);
         try {
             const languageLine = lines.find(line => line.match(/\[language:(.*)\]/));
             if (parseTranslation && languageLine) {
@@ -104,7 +111,7 @@ export default function useLyricsHandler(t) {
                         if (translation?.lyricContent) {
                             translationLyrics = translation.lyricContent;
                         }
-                        
+
                         // 获取音译歌词 (type === 0)
                         const romanization = languageData?.content?.find(section => section.type === 0);
                         if (romanization?.lyricContent) {
@@ -130,7 +137,7 @@ export default function useLyricsHandler(t) {
             const start = parseInt(lineMatch[1]);
             const lyricContent = lineMatch[3];
             const characters = [];
-            
+
             // 解析字符级时间标签 <start,duration,unknown>text
             let charMatch;
 
@@ -138,7 +145,7 @@ export default function useLyricsHandler(t) {
                 const text = charMatch[3];
                 const charDuration = parseInt(charMatch[2]);
                 const charStart = start + parseInt(charMatch[1]);
-                
+
                 // 直接使用文本组，不拆分
                 characters.push({
                     char: text,
@@ -189,7 +196,181 @@ export default function useLyricsHandler(t) {
             });
         }
 
+        return parsedLyrics;
+    };
+
+    // LRC 时间标签 [mm:ss.xx] / [mm:ss:xx]
+    const LRC_TIME_TAG_REGEX = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+    // 增强型 LRC 的行内字级时间标签 <mm:ss.xx>
+    const LRC_WORD_TAG_REGEX = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g;
+    // LRC 元信息标签
+    const LRC_META_TAG_REGEX = /^\[(ti|ar|al|by|offset|re|ve|au|length|language|kana|hash|sign|man|id|tool|encoding|total):/i;
+
+    const lrcTimeToMs = (minutes, seconds, fraction) => {
+        const fractionMs = fraction ? Number(String(fraction).slice(0, 3).padEnd(3, '0')) : 0;
+        return Number(minutes) * 60000 + Number(seconds) * 1000 + fractionMs;
+    };
+
+    // 把一段文本按起止时间等分为字符级歌词
+    const buildLrcCharacters = (text, startTime, endTime) => {
+        const characters = [];
+        const chars = Array.from(text);
+        if (!chars.length) return characters;
+        const duration = Math.max(endTime - startTime, chars.length * 50);
+        chars.forEach((char, index) => {
+            const charStart = startTime + (duration * index) / chars.length;
+            const charEnd = startTime + (duration * (index + 1)) / chars.length;
+            characters.push({ char, startTime: charStart, endTime: charEnd, highlighted: false });
+        });
+        return characters;
+    };
+
+    // 解析增强型 LRC 的行内字级时间标签
+    const buildEnhancedLrcCharacters = (content, startTime, endTime) => {
+        const segments = [];
+        let segmentStart = startTime;
+        let cursor = 0;
+        let match;
+        LRC_WORD_TAG_REGEX.lastIndex = 0;
+        while ((match = LRC_WORD_TAG_REGEX.exec(content)) !== null) {
+            const textPart = content.slice(cursor, match.index);
+            if (textPart) segments.push({ text: textPart, startTime: segmentStart });
+            segmentStart = lrcTimeToMs(match[1], match[2], match[3]);
+            cursor = LRC_WORD_TAG_REGEX.lastIndex;
+        }
+        const tail = content.slice(cursor);
+        if (tail) segments.push({ text: tail, startTime: segmentStart });
+        if (!segments.length) return [];
+
+        const characters = [];
+        segments.forEach((segment, index) => {
+            const nextStart = segments[index + 1]?.startTime;
+            const segmentEnd = nextStart !== undefined && nextStart > segment.startTime ? nextStart : endTime;
+            characters.push(...buildLrcCharacters(segment.text, segment.startTime, segmentEnd));
+        });
+        return characters;
+    };
+
+    // 解析 LRC 歌词（返回歌词行数组）
+    const parseLrcLyrics = (text, parseTranslation = true) => {
+        const entries = [];
+        let offset = 0;
+
+        String(text || '').split(/\r?\n/).forEach((rawLine) => {
+            const line = rawLine.replace(/^\uFEFF/, '').trim();
+            if (!line) return;
+
+            const offsetMatch = line.match(/^\[offset:\s*(-?\d+)\s*\]/i);
+            if (offsetMatch) {
+                offset = Number(offsetMatch[1]) || 0;
+                return;
+            }
+            if (LRC_META_TAG_REGEX.test(line)) return;
+
+            const times = [];
+            let match;
+            LRC_TIME_TAG_REGEX.lastIndex = 0;
+            while ((match = LRC_TIME_TAG_REGEX.exec(line)) !== null) {
+                times.push(lrcTimeToMs(match[1], match[2], match[3]));
+            }
+            if (!times.length) return;
+
+            const content = line.replace(LRC_TIME_TAG_REGEX, '').trim();
+            if (!content) return;
+
+            times.forEach(time => entries.push({ startTime: time + offset, content }));
+        });
+
+        entries.sort((a, b) => a.startTime - b.startTime);
+
+        // 相同时间戳的第二行通常为翻译歌词
+        const lines = [];
+        entries.forEach((entry) => {
+            const last = lines[lines.length - 1];
+            if (last && parseTranslation && last.startTime === entry.startTime) {
+                if (!last.translated) last.translated = entry.content;
+                return;
+            }
+            lines.push({ startTime: entry.startTime, content: entry.content, translated: undefined });
+        });
+
+        const parsedLyrics = [];
+        lines.forEach((line, index) => {
+            const nextStart = lines[index + 1]?.startTime;
+            const endTime = nextStart !== undefined && nextStart > line.startTime
+                ? nextStart
+                : line.startTime + 3000;
+            const hasWordTags = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/.test(line.content);
+            const characters = hasWordTags
+                ? buildEnhancedLrcCharacters(line.content, line.startTime, endTime)
+                : buildLrcCharacters(line.content, line.startTime, endTime);
+            if (!characters.length) return;
+            const parsedLine = { characters };
+            if (line.translated) parsedLine.translated = line.translated;
+            parsedLyrics.push(parsedLine);
+        });
+
+        return parsedLyrics;
+    };
+
+    // 解析歌词（网络歌词固定为 KRC 格式）
+    const parseLyrics = (text, parseTranslation = true) => {
+        const parsedLyrics = parseKrcLyrics(text, parseTranslation);
         lyricsData.value = parsedLyrics;
+    };
+
+    // 用户是否开启了歌词翻译
+    const isTranslationEnabled = () => {
+        try {
+            const settings = JSON.parse(localStorage.getItem('settings') || '{}');
+            return settings?.lyricsTranslation !== 'off';
+        } catch (error) {
+            return true;
+        }
+    };
+
+    // 加载本地歌词文件（.krc / .lrc）
+    const loadLocalLyrics = (lyrics, parseTranslation = isTranslationEnabled()) => {
+        const text = lyrics?.text ? String(lyrics.text) : '';
+        if (!text.trim()) {
+            lyricsData.value = [];
+            originalLyrics.value = '';
+            SongTips.value = t('zan-wu-ge-ci');
+            return false;
+        }
+
+        const format = String(lyrics?.format || '').toLowerCase();
+        const isKrc = format === 'krc' || (!format && /^\s*\[\d+,\d+\]/.test(text));
+        try {
+            let parsedLyrics = isKrc
+                ? parseKrcLyrics(text, parseTranslation)
+                : parseLrcLyrics(text, parseTranslation);
+
+            // 格式标记可能不准确，解析为空时尝试另一种格式
+            if (!parsedLyrics.length) {
+                parsedLyrics = isKrc
+                    ? parseLrcLyrics(text, parseTranslation)
+                    : parseKrcLyrics(text, parseTranslation);
+            }
+
+            if (!parsedLyrics.length) {
+                lyricsData.value = [];
+                originalLyrics.value = '';
+                SongTips.value = t('zan-wu-ge-ci');
+                return false;
+            }
+
+            originalLyrics.value = text;
+            lyricsData.value = parsedLyrics;
+            centerFirstLine();
+            return true;
+        } catch (error) {
+            console.warn('[LyricsHandler] 解析本地歌词失败:', error);
+            lyricsData.value = [];
+            originalLyrics.value = '';
+            SongTips.value = t('zan-wu-ge-ci');
+            return false;
+        }
     };
 
     // 切换歌词显示模式（翻译/音译）
@@ -362,6 +543,7 @@ export default function useLyricsHandler(t) {
         lyricsMode,
         toggleLyrics,
         getLyrics,
+        loadLocalLyrics,
         highlightCurrentChar,
         resetLyricsHighlight,
         getCurrentLineText,

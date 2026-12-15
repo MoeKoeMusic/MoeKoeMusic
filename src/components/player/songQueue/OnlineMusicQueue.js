@@ -245,7 +245,8 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
                     volume: response.volume || 0,
                     volumeGain: response.volume_gain || 0,
                     volumePeak: response.volume_peak || 1
-                }
+                },
+                queryAt: Date.now()
             };
 
             // 根据是否需要重置播放位置

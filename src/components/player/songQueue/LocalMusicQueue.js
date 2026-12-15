@@ -20,6 +20,8 @@ const getLocalSongCover = (item) => {
 const LOCAL_MUSIC_DB_NAME = 'LocalMusicDB';
 const LOCAL_MUSIC_STORE_NAME = 'folderHandles';
 const LOCAL_SONG_KEY_PREFIX = 'localSong:';
+const LOCAL_TRACK_STORE_NAME = 'musicTracks';
+const LOCAL_SONG_HASH_PREFIX = 'local_';
 
 const openLocalMusicDB = () => {
     return new Promise((resolve, reject) => {
@@ -126,6 +128,87 @@ const readLocalSongCover = async (file) => {
     } catch (error) {
         console.error('[SongQueue] 读取本地歌曲封面失败:', error);
         return './assets/images/ico.png';
+    }
+};
+
+// 读取本地歌曲缓存记录（音乐文件夹扫描时写入）
+const getLocalTrackRecord = async (cacheKey) => {
+    if (!cacheKey) return null;
+    try {
+        const db = await openLocalMusicDB();
+        if (!db.objectStoreNames.contains(LOCAL_TRACK_STORE_NAME)) return null;
+        return await new Promise((resolve) => {
+            const transaction = db.transaction([LOCAL_TRACK_STORE_NAME], 'readonly');
+            const request = transaction.objectStore(LOCAL_TRACK_STORE_NAME).get(cacheKey);
+            request.onsuccess = () => resolve(request.result || null);
+            request.onerror = () => resolve(null);
+        });
+    } catch (error) {
+        console.error('[SongQueue] 读取本地歌曲缓存失败:', error);
+        return null;
+    }
+};
+
+// 解码歌词文件内容：优先 UTF-8，失败时回退 GBK（常见于中文 LRC）
+const decodeLyricBuffer = (buffer) => {
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+        return new TextDecoder('utf-8').decode(bytes.subarray(3));
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        return new TextDecoder('utf-16be').decode(bytes.subarray(2));
+    }
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch (error) {
+        try {
+            return new TextDecoder('gbk').decode(bytes);
+        } catch (fallbackError) {
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+    }
+};
+
+// 读取本地歌曲的同名歌词文件（krc / lrc）
+const getLocalSongLyrics = async (localItem) => {
+    try {
+        if (!localItem) return null;
+        const hash = getLocalSongHash(localItem);
+        if (!hash) return null;
+        const cacheKey = hash.startsWith(LOCAL_SONG_HASH_PREFIX) ? hash.slice(LOCAL_SONG_HASH_PREFIX.length) : hash;
+
+        let lyricHandle = toRaw(localItem.lyricHandle) || null;
+        let lyricFormat = localItem.lyricFormat || '';
+
+        if (!lyricHandle) {
+            const track = await getLocalTrackRecord(cacheKey);
+            lyricHandle = toRaw(track?.lyricHandle) || null;
+            lyricFormat = track?.lyricFormat || lyricFormat;
+        }
+        if (!lyricHandle) return null;
+
+        let lyricFile = await getFileFromHandle(lyricHandle, false);
+        if (!lyricFile) {
+            // 权限尚未授予时再尝试请求一次
+            try {
+                lyricFile = await getFileFromHandle(lyricHandle, true);
+            } catch (error) {
+                lyricFile = null;
+            }
+        }
+        if (!lyricFile) return null;
+
+        const text = decodeLyricBuffer(await lyricFile.arrayBuffer());
+        if (!text.trim()) return null;
+
+        const format = String(lyricFormat || lyricFile.name || '').toLowerCase().includes('krc') ? 'KRC' : 'LRC';
+        return { format, text, fileName: lyricFile.name };
+    } catch (error) {
+        console.error('[SongQueue] 读取本地歌词失败:', error);
+        return null;
     }
 };
 
@@ -283,6 +366,7 @@ export default function useLocalMusicQueue(t, musicQueueStore, currentSong, time
     return {
         addLocalMusicToQueue,
         addLocalPlaylistToQueue,
-        restoreLocalSongCover
+        restoreLocalSongCover,
+        getLocalSongLyrics
     };
 }

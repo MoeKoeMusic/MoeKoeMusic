@@ -358,7 +358,7 @@ const lyricsFlag = ref(false);
 // 辅助函数
 const { isElectron, throttle, getVip, desktopLyrics } = useHelpers(t);
 
-const { toggleMiniPlayer } = window.electronAPI;
+const toggleMiniPlayer = window.electronAPI?.toggleMiniPlayer;
 
 // Easter Egg 相关
 const easterEggImages = [
@@ -552,7 +552,7 @@ const volumeValueStyle = computed(() => {
 });
 
 const lyricsHandler = useLyricsHandler(t);
-const { lyricsData, originalLyrics, showLyrics, scrollAmount, SongTips, lyricsMode, toggleLyrics, getLyrics, highlightCurrentChar, resetLyricsHighlight, getCurrentLineText, scrollToCurrentLine, toggleLyricsMode } = lyricsHandler;
+const { lyricsData, originalLyrics, showLyrics, scrollAmount, SongTips, lyricsMode, toggleLyrics, getLyrics, loadLocalLyrics, highlightCurrentChar, resetLyricsHighlight, getCurrentLineText, scrollToCurrentLine, toggleLyricsMode } = lyricsHandler;
 
 const currentLyricsLineIndex = computed(() => {
     if (!lyricsData.value || lyricsData.value.length === 0) return -1;
@@ -604,7 +604,7 @@ const { playbackModes, currentPlaybackModeIndex, currentPlaybackMode, playedSong
 const mediaSession = useMediaSession();
 
 const songQueue = useSongQueue(t, musicQueueStore, queueList);
-const { currentSong, NextSong, addSongToQueue, addCloudMusicToQueue, addLocalMusicToQueue, addLocalPlaylistToQueue, addToNext, getPlaylistAllSongs, addPlaylistToQueue, addCloudPlaylistToQueue, restoreLocalSongCover } = songQueue;
+const { currentSong, NextSong, addSongToQueue, addCloudMusicToQueue, addLocalMusicToQueue, addLocalPlaylistToQueue, addToNext, getPlaylistAllSongs, addPlaylistToQueue, addCloudPlaylistToQueue, restoreLocalSongCover, getLocalSongLyrics } = songQueue;
 
 const resetTrackTimeline = () => {
     currentTime.value = 0;
@@ -780,12 +780,9 @@ let pendingLyricsHash = '';
 let pendingLyricsPromise = null;
 let lastLyricsRetryAt = 0;
 const getCurrentLyrics = async () => {
-    const hash = currentSong.value.hash;
+    const song = currentSong.value;
+    const hash = song.hash;
     if (!hash) return false;
-    if (String(hash).startsWith('local_')) {
-        SongTips.value = t('zan-wu-ge-ci');
-        return false;
-    }
 
     if (pendingLyricsHash === hash && pendingLyricsPromise) {
         return pendingLyricsPromise;
@@ -793,6 +790,12 @@ const getCurrentLyrics = async () => {
 
     pendingLyricsHash = hash;
     pendingLyricsPromise = (async () => {
+        // 本地音乐读取同名的 krc / lrc 歌词文件
+        if (String(hash).startsWith('local_')) {
+            const localLyrics = await getLocalSongLyrics(song);
+            isLyrics = loadLocalLyrics(localLyrics);
+            return isLyrics;
+        }
         isLyrics = await getLyrics(hash);
         return isLyrics;
     })();
@@ -808,6 +811,8 @@ const getCurrentLyrics = async () => {
 };
 const retryMissingLyrics = () => {
     if (isLyrics === false || pendingLyricsPromise) return;
+    // 本地歌词只读取一次，不做网络重试
+    if (String(currentSong.value?.hash || '').startsWith('local_')) return;
 
     const now = Date.now();
     if (now - lastLyricsRetryAt < 1000) return;
@@ -872,6 +877,11 @@ const toggleCoverMode = () => {
 const isBlobUrl = (url) => typeof url === 'string' && url.startsWith('blob:');
 
 const isLocalSong = (song) => !!song?.isLocal || String(song?.hash || '').startsWith('local_');
+
+const isSongUrlExpired = (song) => {
+    if(!song.queryAt) return true;
+    return Date.now() - song.queryAt > 3600000;
+}
 
 const toPlayerSong = (song) => {
     if (!isLocalSong(song)) return song;
@@ -1063,6 +1073,8 @@ const playSong = async (song) => {
                 ...savedLocalSong,
                 url: ''
             }));
+            // 本地音乐尝试加载同名歌词文件
+            getCurrentLyrics();
             window.electron?.ipcRenderer?.send('current-song-updated');
             return;
         }
@@ -1093,6 +1105,15 @@ const resumePlayback = async () => {
     } else if (!audio.src) {
         console.log('[PlayerControl] 音频源为空，尝试重新设置');
         if (currentSong.value.url && !isLocalSong(currentSong.value)) {
+            if(isSongUrlExpired(currentSong.value)) {
+                console.log('[PlayerControl] 重新获取当前歌曲 url');
+                const song = currentSong.value;
+                const result = await addSongToQueue(song.hash, song.name, song.img, song.author);
+                if (result && result.song) {
+                    playSong(result.song);
+                    return true;
+                }
+            }
             console.log('[PlayerControl] 从当前歌曲获取URL:', currentSong.value.url);
             audio.src = currentSong.value.url;
         } else {
@@ -1764,6 +1785,10 @@ onMounted(() => {
             // 如果有URL，恢复播放源
             if (savedSong.url) {
                 if (!isLocalSong(savedSong)) {
+                    if(isSongUrlExpired(savedSong)) {
+                        console.log('[PlayerControl] 缓存 url 已过期');
+                        return;
+                    }
                     console.log('[PlayerControl] 从缓存恢复音频源:', savedSong.url);
                     audio.src = savedSong.url;
                 }

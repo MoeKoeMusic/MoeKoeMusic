@@ -14,7 +14,7 @@
                             <span>{{ currentFolder.name }}</span>
                         </div>
                     </div>
-                    <div class="description">这里存放着你授权的文件夹中的歌曲，支持 MP3、FLAC、WAV、AAC、OGG、M4A 等格式</div>
+                    <div class="description">这里存放着你授权的文件夹中的歌曲（支持 MP3、FLAC、WAV、AAC、OGG、M4A 等格式），并会自动加载同名的 .krc / .lrc 歌词文件（krc 优先）</div>
                     <div class="actions">
                         <button class="primary-btn" @click="addPlaylistToQueue($event)" v-if="musicFiles.length > 0">
                             <i class="fas fa-play"></i> 播放全部
@@ -136,6 +136,8 @@
                         <div class="track-title" :title="item.name">{{ item.displayName }}
                             <span v-if="item.qualityInfo" class="icon" :class="item.qualityInfo.class">{{
                                 item.qualityInfo.text }}</span>
+                            <span v-if="item.lyricFormat" class="icon lyric-icon"
+                                :class="item.lyricFormat === 'KRC' ? 'krc-icon' : 'lrc-icon'">{{ item.lyricFormat }}</span>
                         </div>
                         <div class="track-artist" :title="item.author">{{ item.author }}</div>
                         <div class="track-album" :title="item.album">{{ item.album }}</div>
@@ -754,69 +756,110 @@ const readAudioMetadata = async (file) => {
     }
 };
 
+// 歌词文件扩展名（同名歌词中 krc 优先于 lrc）
+const LYRIC_FILE_FORMATS = ['.krc', '.lrc'];
+
+// 获取不含扩展名的文件名（小写）
+const getFileStem = (filename) => filename.replace(/\.[^.]+$/, '').toLowerCase();
+
+// 收集目录中的同名歌词文件（krc 优先）
+const collectLyricHandles = (entries) => {
+    const lyricHandles = new Map();
+    entries.forEach((entry) => {
+        if (entry.kind !== 'file') return;
+        const extension = '.' + getFileExtension(entry.name).toLowerCase();
+        if (!LYRIC_FILE_FORMATS.includes(extension)) return;
+        const stem = getFileStem(entry.name);
+        if (!stem) return;
+        const format = extension === '.krc' ? 'KRC' : 'LRC';
+        const existing = lyricHandles.get(stem);
+        // krc 优先：已有 lrc 时用 krc 覆盖，已有 krc 时保留
+        if (!existing || format === 'KRC') {
+            lyricHandles.set(stem, { format, handle: entry });
+        }
+    });
+    return lyricHandles;
+};
+
 // 递归扫描目录
 const scanDirectory = async (dirHandle, folderId, cachedTracks, files = [], parentPath = '') => {
     try {
+        const entries = [];
         for await (const entry of dirHandle.values()) {
-            if (entry.kind === 'file') {
-                const extension = '.' + getFileExtension(entry.name).toLowerCase();
-                if (!supportedFormats.includes(extension)) continue;
+            entries.push(entry);
+        }
 
-                const file = await entry.getFile();
-                const relativePath = parentPath ? `${parentPath}/${file.name}` : file.name;
-                const cacheKey = `${folderId}:${relativePath}`;
-                const cachedTrack = cachedTracks.get(cacheKey);
-                const canReuseCache = cachedTrack
-                    && cachedTrack.size === file.size
-                    && cachedTrack.lastModified === file.lastModified
-                    && cachedTrack.coverState !== 'stale';
+        const lyricHandles = collectLyricHandles(entries);
 
-                if (canReuseCache) {
-                    files.push({
-                        ...cachedTrack,
-                        handle: entry,
-                        type: file.type || cachedTrack.type
-                    });
-                    continue;
-                }
-
-                // 读取音频元数据
-                const metadata = await readAudioMetadata(file);
-
-                if (metadata === null) {
-                    console.log(`跳过无法解析的歌曲: ${file.name}`);
-                    continue;
-                }
-
-                files.push({
-                    cacheKey,
-                    folderId,
-                    relativePath,
-                    hash: cachedTrack?.hash || `local_${cacheKey}`,
-                    name: file.name,
-                    displayName: metadata.title,
-                    author: metadata.artist,
-                    album: metadata.album,
-                    year: metadata.year,
-                    genre: metadata.genre,
-                    track: metadata.track,
-                    size: file.size,
-                    lastModified: file.lastModified,
-                    type: file.type,
-                    handle: entry,
-                    duration: metadata.duration,
-                    timelen: metadata.duration * 1000, // 转换为毫秒
-                    bitrate: metadata.bitrate,
-                    sampleRate: metadata.sampleRate,
-                    coverBlob: metadata.coverBlob,
-                    coverState: metadata.coverState,
-                    qualityInfo: getQualityInfo(extension, metadata.bitrate, metadata.sampleRate)
-                });
-            } else if (entry.kind === 'directory') {
+        for (const entry of entries) {
+            if (entry.kind === 'directory') {
                 // 递归扫描子文件夹
                 const relativePath = parentPath ? `${parentPath}/${entry.name}` : entry.name;
                 await scanDirectory(entry, folderId, cachedTracks, files, relativePath);
+                continue;
             }
+            if (entry.kind !== 'file') continue;
+
+            const extension = '.' + getFileExtension(entry.name).toLowerCase();
+            if (!supportedFormats.includes(extension)) continue;
+
+            const file = await entry.getFile();
+            const relativePath = parentPath ? `${parentPath}/${file.name}` : file.name;
+            const cacheKey = `${folderId}:${relativePath}`;
+            const cachedTrack = cachedTracks.get(cacheKey);
+            const lyric = lyricHandles.get(getFileStem(file.name)) || null;
+            const lyricHandle = lyric?.handle || null;
+            const lyricFormat = lyric?.format || null;
+            const canReuseCache = cachedTrack
+                && cachedTrack.size === file.size
+                && cachedTrack.lastModified === file.lastModified
+                && cachedTrack.coverState !== 'stale';
+
+            if (canReuseCache) {
+                files.push({
+                    ...cachedTrack,
+                    handle: entry,
+                    type: file.type || cachedTrack.type,
+                    lyricHandle,
+                    lyricFormat
+                });
+                continue;
+            }
+
+            // 读取音频元数据
+            const metadata = await readAudioMetadata(file);
+
+            if (metadata === null) {
+                console.log(`跳过无法解析的歌曲: ${file.name}`);
+                continue;
+            }
+
+            files.push({
+                cacheKey,
+                folderId,
+                relativePath,
+                hash: cachedTrack?.hash || `local_${cacheKey}`,
+                name: file.name,
+                displayName: metadata.title,
+                author: metadata.artist,
+                album: metadata.album,
+                year: metadata.year,
+                genre: metadata.genre,
+                track: metadata.track,
+                size: file.size,
+                lastModified: file.lastModified,
+                type: file.type,
+                handle: entry,
+                duration: metadata.duration,
+                timelen: metadata.duration * 1000, // 转换为毫秒
+                bitrate: metadata.bitrate,
+                sampleRate: metadata.sampleRate,
+                coverBlob: metadata.coverBlob,
+                coverState: metadata.coverState,
+                lyricHandle,
+                lyricFormat,
+                qualityInfo: getQualityInfo(extension, metadata.bitrate, metadata.sampleRate)
+            });
         }
     } catch (error) {
         console.error('扫描目录失败:', error);
@@ -1595,6 +1638,20 @@ const getSortIconClass = (field) => {
 .hr-icon {
     color: #ff6d00;
     border-color: #ff6d00;
+}
+
+.lyric-icon {
+    font-weight: 600;
+}
+
+.lrc-icon {
+    color: #00b894;
+    border-color: #00b894;
+}
+
+.krc-icon {
+    color: #8e6bff;
+    border-color: #8e6bff;
 }
 
 .queue-play-btn {

@@ -291,6 +291,15 @@ export const openMvPlayer = async (router, hash, title = '视频播放') => {
     await router.push(resolved);
 };
 
+export const openHelpLink = (url) => {
+    if (!url) return;
+    if ('electron' in window && 'ipcRenderer' in window.electron) {
+        window.electron.ipcRenderer.send('open-url', url);
+    } else {
+        window.open(url, '_blank');
+    }
+};
+
 // 分享
 import { MoeAuthStore } from '../stores/store';
 export const share = (songName, id, type = 0, songDesc = '') => {

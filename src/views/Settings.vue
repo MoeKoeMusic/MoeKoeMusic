@@ -253,6 +253,7 @@
 <script setup>
 import { ref, onMounted, getCurrentInstance, onUnmounted, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { MoeAuthStore } from '../stores/store';
 import ExtensionManager from '@/components/ExtensionManager.vue';
 import SettingsModal from '@/components/SettingsModal.vue';
@@ -263,6 +264,7 @@ import { ONBOARDING_GUIDE_EVENT } from '@/config/onboardingGuide';
 import defaultSettings from '@/../electron/defaultSettings.json';
 
 const MoeAuth = MoeAuthStore();
+const route = useRoute();
 const { t } = useI18n();
 const { proxy } = getCurrentInstance();
 const appVersion = ref('');
@@ -652,6 +654,13 @@ const closeSelection = () => {
 };
 
 onMounted(() => {
+    if (route.query.section === 'system') {
+        const index = settingSections.value.findIndex(section =>
+            section.items.some(item => item.key === 'networkMode')
+        );
+        if (index !== -1) activeTab.value = index;
+    }
+
     /** @type {typeof defaultSettings} */
     const savedSettings = JSON.parse(localStorage.getItem('settings') || 'null') || defaultSettings;
 

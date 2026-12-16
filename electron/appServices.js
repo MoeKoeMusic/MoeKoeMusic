@@ -36,6 +36,27 @@ export function syncDockIcon() {
     }
 }
 
+function loadDevnet(win) {
+    win.loadURL('http://localhost:8080').catch(async error => {
+        if (error.code === 'ERR_ABORTED' || win.isDestroyed() || app.isQuitting) return;
+
+        const { response } = await dialog.showMessageBox(win, {
+            type: 'info',
+            title: t('devnet-load-failed'),
+            message: t('devnet-load-failed-msg'),
+            buttons: [t('open-settings'), t('retry')],
+            cancelId: 2 // 关闭弹窗时退出应用
+        });
+        if (win.isDestroyed() || app.isQuitting) return;
+        if (response === 1) return loadDevnet(win);
+        if (response === 0) {
+            return win.loadFile(path.join(__dirname, '../dist/index.html'), { hash: '/settings?section=system' });
+        }
+        app.isQuitting = true;
+        app.quit();
+    }).catch(console.error);
+}
+
 // 创建主窗口
 export function createWindow() {
     const savedConfig = store.get('settings');
@@ -127,7 +148,7 @@ export function createWindow() {
         mainWindow.webContents.openDevTools();
     } else {
         if (savedConfig?.networkMode == 'devnet') { //开发网
-            mainWindow.loadURL('http://localhost:8080');
+            loadDevnet(mainWindow);
         } else if (savedConfig?.networkMode == 'testnet') { //测试网
             mainWindow.loadURL('https://app.testnet.music.moekoe.cn');
         } else { //主网

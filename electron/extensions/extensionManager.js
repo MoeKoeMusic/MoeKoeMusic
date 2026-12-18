@@ -1,4 +1,4 @@
-import { session, app } from 'electron';
+import { session, app, net } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import log from 'electron-log';
@@ -426,7 +426,7 @@ export async function installPluginFromUrl(downloadUrl, extensionId = '', extens
             return { success: false, message: 'Invalid plugin download url' };
         }
 
-        const response = await fetch(downloadUrl);
+        const response = await net.fetch(downloadUrl);
         if (!response.ok) {
             return {
                 success: false,

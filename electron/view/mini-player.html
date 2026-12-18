@@ -90,6 +90,7 @@
 
         button {
             border: none;
+            cursor: pointer;
             color: var(--btn-color);
             background-color: transparent;
             width: fit-content;
@@ -276,7 +277,7 @@
             playBtn.lastElementChild.className = `fas fa-${isPlaying? 'pause': 'play'}`;
         }
         const toggleSide = (side) => {
-            if(side === null) side = 'left';
+            if(!side) side = 'right';
             mainEl.dataset.side = side;
         }
 
@@ -289,7 +290,9 @@
             titleEl.textContent = newSong.name;
             authorEl.textContent = newSong.author;
             coverEl.src = newSong.img;
-            songTime.value = newSong.timeLength;
+            // 不知道为什么云盘音乐获取到的时长总是几十万秒
+            // 这里加个判断 如果1000秒以上就把小数点往前移3位就是正常时长了
+            songTime.value = newSong.timeLength >= 1000? newSong.timeLength * 0.001: newSong.timeLength;
         }
         onCurrentSongChange(localStorage.getItem('current_song'));
 

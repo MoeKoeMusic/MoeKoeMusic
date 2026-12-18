@@ -322,5 +322,12 @@
   "fen-xiang-ge-qu": "Поделиться",
   "qie-huan-dao-yin-yi": "Показать транслитерацию",
   "qie-huan-dao-fan-yi": "Показать перевод",
-  "wei-zhi-cuo-wu": "Неизвестная ошибка"
+  "wei-zhi-cuo-wu": "Неизвестная ошибка",
+  "mini-player": "Мини-плеер",
+  "minimizeToTrayWhenMiniPlayerOpen": "Скрывать окно при открытии мини-плеера",
+  "logs": "журнал",
+  "logs-open-path": "Открыть каталог",
+  "logs-export": "Экспортировать журнал",
+  "operate": "операция",
+  "disable-background-throttling": "Отключить замедление в фоне"
 }

@@ -333,5 +333,10 @@
   "shi-zhong-kai-qi": "مفعّل دائمًا",
   "fu-zhi": "نسخ",
   "mini-player": "المشغّل المصغّر",
-  "minimizeToTrayWhenMiniPlayerOpen": "إخفاء النافذة عند فتح المشغّل المصغّر"
+  "minimizeToTrayWhenMiniPlayerOpen": "إخفاء النافذة عند فتح المشغّل المصغّر",
+  "logs": "سجل",
+  "logs-open-path": "افتح الدليل",
+  "logs-export": "تصدير السجل",
+  "operate": "تشغيل",
+  "disable-background-throttling": "تعطيل تقييد الخلفية"
 }

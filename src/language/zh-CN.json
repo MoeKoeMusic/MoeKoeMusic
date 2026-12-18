@@ -334,5 +334,10 @@
   "shi-zhong-guan-bi": "始终关闭",
   "fu-zhi": "复制",
   "mini-player": "迷你播放器",
-  "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器打开时隐藏窗口"
+  "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器打开时隐藏窗口",
+  "logs": "日志",
+  "logs-open-path": "打开目录",
+  "logs-export": "导出日志",
+  "operate": "操作",
+  "disable-background-throttling": "禁用后台节流"
 }

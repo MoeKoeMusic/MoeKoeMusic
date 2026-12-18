@@ -302,5 +302,12 @@
   "fen-xiang-ge-qu": "共有",
   "qie-huan-dao-yin-yi": "ローマ字に切替",
   "qie-huan-dao-fan-yi": "翻訳に切替",
-  "wei-zhi-cuo-wu": "不明なエラー"
+  "wei-zhi-cuo-wu": "不明なエラー",
+  "mini-player": "ミニプレーヤー",
+  "minimizeToTrayWhenMiniPlayerOpen": "ミニプレーヤーが開いているときにウィンドウを隠す",
+  "logs": "ログ",
+  "logs-open-path": "フォルダを開く",
+  "logs-export": "ログをエクスポート",
+  "operate": "操作",
+  "disable-background-throttling": "バックグラウンドのスロットリングを無効にする"
 }

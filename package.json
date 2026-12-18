@@ -43,7 +43,7 @@
     "magicast": "^0.5.5",
     "npm-run-all2": "^9.0.3",
     "sass-embedded": "^1.106.0",
-    "vite": "^8.3.5",
+    "vite": "^8.3.7",
     "vue-loader": "^17.4.2",
     "wait-on": "^8.0.5"
   },

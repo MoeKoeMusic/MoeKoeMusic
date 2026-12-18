@@ -264,7 +264,7 @@
   "qi-dong-shi-zui-xiao-hua": "启动时最小化",
   "zu-zhi-xi-tong-xiu-mian": "阻止系统休眠",
   "api-mo-shi": "API模式",
-  "wang-luo-dai-li": "网络代理",
+  "wang-luo-dai-li": "API 网络代理",
   "zhuang-tai-lan-ge-ci": "状态栏歌词",
   "ge-ci-zi-ti-she-zhi": "歌词字体",
   "ge-ci-fan-yi": "歌词翻译",
@@ -334,5 +334,10 @@
   "shi-zhong-guan-bi": "始终关闭",
   "fu-zhi": "复制",
   "mini-player": "迷你播放器",
-  "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器打开时隐藏窗口"
+  "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器打开时隐藏窗口",
+  "logs": "日志",
+  "logs-open-path": "打开目录",
+  "logs-export": "导出日志",
+  "operate": "操作",
+  "disable-background-throttling": "禁用后台节流"
 }

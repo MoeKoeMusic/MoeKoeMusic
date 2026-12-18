@@ -298,7 +298,7 @@
         </div>
 
         <SettingsModal :title="`插件市场 ${t('she-zhi')}`" v-model:visible="isSettingsModalOpen"
-            help-link="https://music.moekoe.cn/extension-market-settings" @help="openHelpLink">
+            help-link="https://music.moekoe.cn/guide/extension-market-settings" @help="openHelpLink">
             <form class="market-settings" autocomplete="off"
                 @reset.prevent="resetMarketSettings" @submit.prevent="saveMarketSettings">
 

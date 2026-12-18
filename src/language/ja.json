@@ -26,7 +26,7 @@
   "sheng-yin": "音",
   "tou-ding-lv": "ミントグリーン",
   "wai-guan": "外観",
-  "native-title-bar":"ネイティブタイトルバー",
+  "native-title-bar": "ネイティブタイトルバー",
   "ge-ci-bei-jing": "歌詞背景",
   "xian-shi-zhuo-mian-ge-ci": "デスクトップの歌詞を表示する",
   "xiao": "小さい",
@@ -244,7 +244,7 @@
   "qi-dong-shi-zui-xiao-hua": "起動時に最小化",
   "zu-zhi-xi-tong-xiu-mian": "スリープを防止",
   "api-mo-shi": "APIモード",
-  "wang-luo-dai-li": "ネットワークプロキシ",
+  "wang-luo-dai-li": "API ネットワークプロキシ",
   "zhuang-tai-lan-ge-ci": "メニューバー歌詞",
   "ge-ci-zi-ti-she-zhi": "歌詞フォント",
   "ge-ci-fan-yi": "歌詞翻訳",
@@ -302,5 +302,12 @@
   "fen-xiang-ge-qu": "共有",
   "qie-huan-dao-yin-yi": "ローマ字に切替",
   "qie-huan-dao-fan-yi": "翻訳に切替",
-  "wei-zhi-cuo-wu": "不明なエラー"
+  "wei-zhi-cuo-wu": "不明なエラー",
+  "mini-player": "ミニプレーヤー",
+  "minimizeToTrayWhenMiniPlayerOpen": "ミニプレーヤーが開いているときにウィンドウを隠す",
+  "logs": "ログ",
+  "logs-open-path": "フォルダを開く",
+  "logs-export": "ログをエクスポート",
+  "operate": "操作",
+  "disable-background-throttling": "バックグラウンドのスロットリングを無効にする"
 }

@@ -264,7 +264,7 @@
   "qi-dong-shi-zui-xiao-hua": "Start Minimized",
   "zu-zhi-xi-tong-xiu-mian": "Prevent Sleep",
   "api-mo-shi": "API Mode",
-  "wang-luo-dai-li": "Network Proxy",
+  "wang-luo-dai-li": "API Network Proxy",
   "zhuang-tai-lan-ge-ci": "Menu Bar Lyrics",
   "ge-ci-zi-ti-she-zhi": "Lyrics Font",
   "ge-ci-fan-yi": "Lyrics Translation",
@@ -333,5 +333,10 @@
   "shi-zhong-kai-qi": "Always Enable",
   "fu-zhi": "Copy",
   "mini-player": "Mini Player",
-  "minimizeToTrayWhenMiniPlayerOpen": "Hide window when Mini Player open"
+  "minimizeToTrayWhenMiniPlayerOpen": "Hide window when Mini Player open",
+  "logs": "Logs",
+  "logs-open-path": "Open Directory",
+  "logs-export": "Export Logs",
+  "operate": "Operate",
+  "disable-background-throttling": "Disable Background Throttling"
 }

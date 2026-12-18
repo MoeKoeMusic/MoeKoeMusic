@@ -264,7 +264,7 @@
   "qi-dong-shi-zui-xiao-hua": "Сворачивать при запуске",
   "zu-zhi-xi-tong-xiu-mian": "Предотвращать спящий режим",
   "api-mo-shi": "Режим API",
-  "wang-luo-dai-li": "Сетевой прокси",
+  "wang-luo-dai-li": "API Сетевой прокси",
   "zhuang-tai-lan-ge-ci": "Текст в строке меню",
   "ge-ci-zi-ti-she-zhi": "рабочем столе",
   "ge-ci-fan-yi": "Перевод текста",
@@ -322,5 +322,12 @@
   "fen-xiang-ge-qu": "Поделиться",
   "qie-huan-dao-yin-yi": "Показать транслитерацию",
   "qie-huan-dao-fan-yi": "Показать перевод",
-  "wei-zhi-cuo-wu": "Неизвестная ошибка"
+  "wei-zhi-cuo-wu": "Неизвестная ошибка",
+  "mini-player": "Мини-плеер",
+  "minimizeToTrayWhenMiniPlayerOpen": "Скрывать окно при открытии мини-плеера",
+  "logs": "журнал",
+  "logs-open-path": "Открыть каталог",
+  "logs-export": "Экспортировать журнал",
+  "operate": "операция",
+  "disable-background-throttling": "Отключить замедление в фоне"
 }

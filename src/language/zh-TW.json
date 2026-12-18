@@ -244,7 +244,7 @@
   "qi-dong-shi-zui-xiao-hua": "啟動時最小化",
   "zu-zhi-xi-tong-xiu-mian": "阻止系統休眠",
   "api-mo-shi": "API模式",
-  "wang-luo-dai-li": "網絡代理",
+  "wang-luo-dai-li": "API 網路代理",
   "zhuang-tai-lan-ge-ci": "狀態欄歌詞",
   "ge-ci-zi-ti-she-zhi": "歌詞字體",
   "ge-ci-fan-yi": "歌詞翻譯",
@@ -309,5 +309,10 @@
   "shi-zhong-guan-bi": "總是關閉",
   "fu-zhi": "複製",
   "mini-player": "迷你播放器",
-  "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器開啓時隱藏窗口"
+  "minimizeToTrayWhenMiniPlayerOpen": "迷你播放器開啓時隱藏窗口",
+  "logs": "日志",
+  "logs-open-path": "打開目錄",
+  "logs-export": "匯出日志",
+  "operate": "操縱",
+  "disable-background-throttling": "禁用後臺節流"
 }

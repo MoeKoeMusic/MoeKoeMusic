@@ -244,7 +244,7 @@
   "qi-dong-shi-zui-xiao-hua": "시작 시 최소화",
   "zu-zhi-xi-tong-xiu-mian": "절전 모드 방지",
   "api-mo-shi": "API 모드",
-  "wang-luo-dai-li": "네트워크 프록시",
+  "wang-luo-dai-li": "API 네트워크 프록시",
   "zhuang-tai-lan-ge-ci": "메뉴바 가사",
   "ge-ci-zi-ti-she-zhi": "가사 글꼴",
   "ge-ci-fan-yi": "가사 번역",
@@ -330,5 +330,12 @@
   "tui-jian-chi": "추천 풀",
   "kou-wei": "취향",
   "feng-ge": "스타일",
-  "chi-gamma": "Gamma"
+  "chi-gamma": "Gamma",
+  "mini-player": "미니 플레이어",
+  "minimizeToTrayWhenMiniPlayerOpen": "미니 플레이어가 켜질 때 창 숨기기",
+  "logs": "로그",
+  "logs-open-path": "목록 열기",
+  "logs-export": "로그 내보내기",
+  "operate": "조작",
+  "disable-background-throttling": "백그라운드 쓰로틀링 비활성화"
 }

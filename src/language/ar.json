@@ -264,7 +264,7 @@
   "qi-dong-shi-zui-xiao-hua": "البدء مصغّرًا",
   "zu-zhi-xi-tong-xiu-mian": "منع السكون",
   "api-mo-shi": "وضع API",
-  "wang-luo-dai-li": "وكيل الشبكة",
+  "wang-luo-dai-li": "وكيل شبكة API",
   "zhuang-tai-lan-ge-ci": "كلمات شريط القوائم",
   "ge-ci-zi-ti-she-zhi": "خط الكلمات",
   "ge-ci-fan-yi": "ترجمة الكلمات",
@@ -333,5 +333,10 @@
   "shi-zhong-kai-qi": "مفعّل دائمًا",
   "fu-zhi": "نسخ",
   "mini-player": "المشغّل المصغّر",
-  "minimizeToTrayWhenMiniPlayerOpen": "إخفاء النافذة عند فتح المشغّل المصغّر"
+  "minimizeToTrayWhenMiniPlayerOpen": "إخفاء النافذة عند فتح المشغّل المصغّر",
+  "logs": "سجل",
+  "logs-open-path": "افتح الدليل",
+  "logs-export": "تصدير السجل",
+  "operate": "تشغيل",
+  "disable-background-throttling": "تعطيل تقييد الخلفية"
 }

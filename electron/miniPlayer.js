@@ -50,6 +50,17 @@ let displayListenersAttached = false;
 /** 获取窗口当前所在显示器的工作区 */
 const getWorkArea = (win) => screen.getDisplayMatching(win.getBounds()).workArea;
 
+/** 判断边框方向 */
+const detectBorderSide = (win) => {
+    const bounds = win.getBounds();
+    const area = getWorkArea(win);
+    let side = null;
+    if(bounds.x + bounds.width <= area.width * 0.5) side = 'left';
+    else if(bounds.x + bounds.width > area.width * 0.5) side = 'right';
+    win.webContents.send('side-changed', side); // 通知窗口更新边框位置
+    return side;
+};
+
 /** 判断窗口是否贴着屏幕的某一侧 */
 const detectDockSide = (win) => {
     const bounds = win.getBounds();
@@ -220,6 +231,7 @@ const handleMoved = (win) => {
     moveTimer = setTimeout(() => {
         moveTimer = null;
         if(!win || win.isDestroyed()) return;
+        detectBorderSide(win);
         const side = detectDockSide(win);
         if(!side) {
             dockState.side = null;
@@ -234,7 +246,6 @@ const handleMoved = (win) => {
         dockState.shownX = computeShownX(win, side);
         dockState.hidden = false;
         persistPosition(win);
-        win.webContents.send('side-changed', side); // 通知窗口更新边框位置
         animateX(win, dockState.shownX, () => evaluate(win));
     }, MOVE_SETTLE);
 };
@@ -412,8 +423,6 @@ export const createMiniPlayerWindow = () => {
             allowRunningInsecureContent: true, // 允许混合内容
         }
     });
-    restorePosition(miniPlayerWindow);
-    setupDockBehavior(miniPlayerWindow);
     if(isDev) {
         miniPlayerWindow.loadURL(`http://localhost:8080/electron/view/mini-player${search}`);
         miniPlayerWindow.webContents.openDevTools({ mode: 'detach' });
@@ -422,6 +431,11 @@ export const createMiniPlayerWindow = () => {
             miniPlayerWindow.loadURL(`http://localhost:8080/electron/view/mini-player${search}`);
         else //主网/测试网
             miniPlayerWindow.loadFile(path.join(__dirname, 'view/mini-player.html'), { search });
+    miniPlayerWindow.on('ready-to-show', () => {
+        restorePosition(miniPlayerWindow);
+        detectBorderSide(miniPlayerWindow);
+        setupDockBehavior(miniPlayerWindow);
+    });
 }
 
 export const closeMiniPlayerWindow = () => {

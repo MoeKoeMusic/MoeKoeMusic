@@ -241,8 +241,11 @@
                     </div>
                 </div>
                 <div class="shortcut-modal-footer">
-                    <button @click="closeShortcutSettings">{{ $t('qu-xiao') }}</button>
-                    <button @click="saveShortcuts" class="primary">{{ $t('bao-cun') }}</button>
+                    <button @click="resetShortcuts" class="danger">{{ $t('chong-zhi') }}</button>
+                    <div class="right-part">
+                        <button @click="closeShortcutSettings">{{ $t('qu-xiao') }}</button>
+                        <button @click="saveShortcuts" class="primary">{{ $t('bao-cun') }}</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1120,6 +1123,13 @@ const saveShortcuts = () => {
     closeShortcutSettings();
 };
 
+const resetShortcuts = async () => {
+    if(await $modal.confirm(t('chong-zhi-ti-shi'))) {
+        shortcuts.value = new Object(defaultSettings.shortcuts);
+        saveShortcuts();
+    }
+}
+
 onUnmounted(() => {
     window.removeEventListener('keydown', recordShortcut);
 });
@@ -1581,9 +1591,13 @@ $shadow-medium: rgba(0, 0, 0, 0.18);
 
 .shortcut-modal-footer {
     display: flex;
-    justify-content: flex-end;
-    gap: 12px;
+    justify-content: space-between;
     margin-top: 20px;
+
+    > .right-part {
+        display: flex;
+        gap: 12px;
+    }
 
     button {
         padding: 8px 20px;

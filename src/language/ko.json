@@ -160,6 +160,8 @@
   "yi-fu-zhi-fen-xiang-ma-qing-zai-moekoe-ke-hu-duan-zhong-fang-wen": "공유 코드가 복사되었습니다. MoeKoe 클라이언트에서 확인하세요.",
   "ge-qu-shu-ju-cuo-wu": "재생목록이 존재하지 않습니다",
   "bao-cun": "구하다",
+  "chong-zhi": "기본값으로 초기화",
+  "chong-zhi-ti-shi": "기본값으로 초기화할 거 맞아?",
   "bao-cun-she-zhi-shi-bai": "설정이 실패했습니다",
   "cun-zai-wu-xiao-de-kuai-jie-jian-she-zhi-qing-que-bao-mei-ge-kuai-jie-jian-du-bao-han-xiu-shi-jian": "잘못된 단축키 설정이 있습니다. 각 단축키에 수정자 키가 포함되어 있는지 확인하세요.",
   "de-kuai-jie-jian-chong-tu": "바로 가기 키 충돌",

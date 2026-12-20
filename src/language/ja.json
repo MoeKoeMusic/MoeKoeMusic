@@ -160,6 +160,8 @@
   "yi-fu-zhi-fen-xiang-ma-qing-zai-moekoe-ke-hu-duan-zhong-fang-wen": "共有コードがコピーされました。MoeKoe クライアントで表示してください。",
   "ge-qu-shu-ju-cuo-wu": "プレイリストが存在しません",
   "bao-cun": "保存",
+  "chong-zhi": "デフォルトにリセット",
+  "chong-zhi-ti-shi": "本当にデフォルトにリセットしていいの？",
   "bao-cun-she-zhi-shi-bai": "設定の保存に失敗しました",
   "cun-zai-wu-xiao-de-kuai-jie-jian-she-zhi-qing-que-bao-mei-ge-kuai-jie-jian-du-bao-han-xiu-shi-jian": "無効なショートカット キー設定があります。各ショートカット キーに修飾キーが含まれていることを確認してください。",
   "de-kuai-jie-jian-chong-tu": "ショートカットキーの競合",

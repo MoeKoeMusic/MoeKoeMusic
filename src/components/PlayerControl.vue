@@ -1785,12 +1785,12 @@ onMounted(() => {
             // 如果有URL，恢复播放源
             if (savedSong.url) {
                 if (!isLocalSong(savedSong)) {
-                    if(isSongUrlExpired(savedSong)) {
+                    if(isSongUrlExpired(savedSong))
                         console.log('[PlayerControl] 缓存 url 已过期');
-                        return;
+                    else {
+                        console.log('[PlayerControl] 从缓存恢复音频源:', savedSong.url);
+                        audio.src = savedSong.url;
                     }
-                    console.log('[PlayerControl] 从缓存恢复音频源:', savedSong.url);
-                    audio.src = savedSong.url;
                 }
             } else {
                 console.log('[PlayerControl] 缓存的歌曲没有URL');

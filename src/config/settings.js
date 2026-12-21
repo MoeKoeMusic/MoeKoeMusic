@@ -469,6 +469,16 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                 action: actions.installPWA
             },
             {
+                key: 'kugouDirect',
+                available: 'client',
+                defaultValue: defaultSettings.kugouDirect,
+                itemIcon: 'fas fa-bolt',
+                label: t('kugou-api-direct'),
+                options: MoeKoeSwitchItemOptions(t),
+                showRefreshHint: true,
+                refreshHintText: t('zhong-qi-hou-sheng-xiao')
+            },
+            {
                 key: 'proxy',
                 available: 'client',
                 defaultValue: defaultSettings.proxy,

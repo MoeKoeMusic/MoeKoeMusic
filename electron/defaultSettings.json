@@ -38,6 +38,7 @@
   "apiBaseUrlMode": "default",
   "apiBaseUrl": "",
   "touchBar": "off",
+  "kugouDirect": "on",
   "proxy": "off",
   "proxyUrl": "",
   "backgroundThrottling": "off",

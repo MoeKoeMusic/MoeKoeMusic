@@ -605,6 +605,10 @@ const toggleSetting = async (item) => {
     if (!nextOption) return;
     if(!isPreventOpenSelectionItem(item) && nextOption.value === 'on') openSelection(item.key, item.helpLink);
 
+    if (nextOption.value === 'on' && ['proxy', 'kugouDirect'].includes(item.key)) {
+        const other = item.key === 'proxy' ? 'kugouDirect' : 'proxy';
+        selectedSettings.value[other] = { ...getSettingItem(other).options.find(o => o.value === 'off') };
+    }
     selectedSettings.value[item.key] = { ...nextOption };
     await runSelectAction(item, nextOption);
     saveSettings();
@@ -672,6 +676,7 @@ onMounted(() => {
             const legacyUrl = savedSettings.apiBaseUrl || '';
             savedSettings.apiBaseUrlMode = legacyUrl ? 'custom' : 'default';
         }
+        if (savedSettings.proxy === 'on') savedSettings.kugouDirect = 'off';
         for (const key in savedSettings) {
             if (key === 'shortcuts') continue;
             if (key === 'audioOutputDevice') continue;

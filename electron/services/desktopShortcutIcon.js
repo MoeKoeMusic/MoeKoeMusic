@@ -80,21 +80,20 @@ function escapePowerShellString(value) {
     return String(value).replace(/'/g, "''");
 }
 
-function createShortcut(targetPath, shortcutPath, description = '', iconPath = '') {
+function updateShortcutIcon(shortcutPath, iconPath) {
     const psScript = `
 $WshShell = New-Object -ComObject WScript.Shell
 $Shortcut = $WshShell.CreateShortcut('${escapePowerShellString(shortcutPath)}')
-$Shortcut.TargetPath = '${escapePowerShellString(targetPath)}'
-$Shortcut.WorkingDirectory = '${escapePowerShellString(path.dirname(targetPath))}'
-$Shortcut.Description = '${escapePowerShellString(description)}'
-${iconPath ? `$Shortcut.IconLocation = '${escapePowerShellString(iconPath)}'` : ''}
-$Shortcut.Save()
+if (Test-Path -LiteralPath $Shortcut.FullName -PathType Leaf) {
+    $Shortcut.IconLocation = '${escapePowerShellString(iconPath)}'
+    $Shortcut.Save()
+}
 `;
     const encoded = Buffer.from(psScript, 'utf16le').toString('base64');
 
     exec(`powershell -NoProfile -EncodedCommand ${encoded}`, (err, stdout, stderr) => {
         if (err) {
-            console.error('桌面快捷方式重建失败:', err);
+            console.error('桌面快捷方式图标更新失败:', err);
             if (stderr) {
                 console.error(stderr);
             }
@@ -106,7 +105,6 @@ $Shortcut.Save()
 }
 
 function syncDesktopShortcutIcon() {
-    const exePath = path.dirname(app.getPath('exe'));
     const desktopPath = app.getPath('desktop');
     const shortcutPath = path.join(desktopPath, DESKTOP_SHORTCUT_NAME);
     if (!fs.existsSync(shortcutPath)) {
@@ -114,7 +112,7 @@ function syncDesktopShortcutIcon() {
     }
 
     const iconPath = getDesktopShortcutIconPath();
-    createShortcut(app.getPath('exe'), shortcutPath, path.basename(exePath), iconPath);
+    updateShortcutIcon(shortcutPath, iconPath);
     // refreshIconCache();
 }
 

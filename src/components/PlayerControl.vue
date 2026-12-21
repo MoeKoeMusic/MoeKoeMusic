@@ -1300,6 +1300,12 @@ const playSongFromQueue = async (direction) => {
         } else {
             console.error('[PlayerControl] 无法获取歌曲URL');
         }
+        if(result.loginExpired && router.currentRoute.value.name !== 'Login')
+            router.replace({
+                name: 'Login',
+                query: { redirect: router.currentRoute.value.path },
+                force: true
+            });
     } catch (error) {
         console.error('[PlayerControl] 切换歌曲时发生错误:', error);
         // 如果出错，尝试播放下一首

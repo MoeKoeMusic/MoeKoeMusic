@@ -1,6 +1,14 @@
 import { get } from './request';
 
+const MAX_CACHE_ITEMS_NUM = 500;
+
 const mvLookupCache = new Map(JSON.parse(localStorage.getItem('mvLookupCache') || '[]'));
+
+const saveCache = () => {
+    localStorage.setItem('mvLookupCache', JSON.stringify(
+        Array.from(mvLookupCache).slice(0, MAX_CACHE_ITEMS_NUM - 1)
+    ));
+};
 
 export const resolveSongMv = async (mixsongid) => {
     if(!mixsongid) return null;
@@ -15,6 +23,6 @@ export const resolveSongMv = async (mixsongid) => {
     const hash = fhd_hash || qhd_hash || hd_hash || sd_hash || ld_hash;
     const result = { title: mv_name, hash };
     mvLookupCache.set(mixsongid, result);
-    localStorage.setItem('mvLookupCache', JSON.stringify(Array.from(mvLookupCache)));
+    saveCache();
     return result;
 };

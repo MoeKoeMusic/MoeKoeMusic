@@ -61,6 +61,7 @@ const cacheableRouteNames = new Set([
     'Index',
     'Share',
     'Discover',
+    'Radio',
     'Library',
     'Search',
     'RecommendedSearch',

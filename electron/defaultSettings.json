@@ -8,6 +8,7 @@
   "nativeTitleBar": "off",
   "font": "",
   "startupPage": "Index",
+  "showContinueBanner": "on",
   "customTrayMenu": "native",
   "quality": "128",
   "loudnessNormalization": "off",

@@ -15,8 +15,13 @@ export const resolveSongMv = async (mixsongid) => {
     if(mvLookupCache.has(mixsongid)) return mvLookupCache.get(mixsongid);
     const mvResp = await get(`/kmr/audio/mv?album_audio_id=${mixsongid}`);
     if(mvResp.status != 1) return null;
-    const { video_id, mv_name } = mvResp.data?.[0]?.[0];
-    if(!video_id) return null;
+    if(!Array.isArray(mvResp.data?.[0]) || mvResp.data?.[0].length < 1) {
+        const result = { title: mixsongid, hash: null };
+        mvLookupCache.set(mixsongid, result);
+        saveCache();
+        return result;
+    }
+    const { video_id, mv_name } = mvResp.data?.[0][0];
     const videoResp = await get(`/video/detail?id=${video_id}`);
     if(videoResp.status != 1) return null;
     const { fhd_hash, qhd_hash, hd_hash, sd_hash, ld_hash } = videoResp.data?.[0];

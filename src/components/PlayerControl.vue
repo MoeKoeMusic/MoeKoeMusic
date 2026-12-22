@@ -356,7 +356,7 @@ const isDragging = ref(false);
 const lyricsFlag = ref(false);
 
 // 辅助函数
-const { isElectron, throttle, getVip, desktopLyrics } = useHelpers(t);
+const { isElectron, throttle, getVip, renewLoginStatus, desktopLyrics } = useHelpers(t);
 
 const toggleMiniPlayer = window.electronAPI?.toggleMiniPlayer;
 
@@ -1856,6 +1856,8 @@ onMounted(() => {
 
     // 获取VIP
     getVip();
+    // 刷新登录状态
+    renewLoginStatus();
 
     // 添加事件监听
     document.addEventListener('keydown', handleKeyDown);

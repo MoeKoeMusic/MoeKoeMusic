@@ -482,6 +482,12 @@ html.dark {
         padding: 2px;
     }
 
+    .radio-page {
+        > .personal-fm-card {
+            background: linear-gradient(135deg, var(--primary-color), #385154);
+        }
+    }
+
     .ranking-container {
         .rank-selector {
             background: transparent;
@@ -898,4 +904,6 @@ html.dark {
     .section-content {
         color: $text-muted;
     }
+
+    
 }

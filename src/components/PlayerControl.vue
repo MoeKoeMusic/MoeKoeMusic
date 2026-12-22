@@ -61,9 +61,6 @@
                 </button>
             </div>
             <div class="extra-controls">
-                <button class="extra-btn" :title="t('mini-player')" v-if="isElectron()" @click="toggleMiniPlayer">
-                    <i class="fas fa-compress"></i>
-                </button>
                 <button class="extra-btn" :title="t('zhuo-mian-ge-ci')" v-if="isElectron()" @click="desktopLyrics"><i
                         class="fas">词</i></button>
                 <div class="playback-speed">
@@ -81,10 +78,6 @@
                 </div>
                 <button class="extra-btn" :title="t('wo-xi-huan')" @click="playlistSelect.toLike()"><i
                         class="fas fa-heart"></i></button>
-                <button class="extra-btn" :title="t('shou-cang-zhi')" @click="playlistSelect.fetchPlaylists()"><i
-                        class="fas fa-add"></i></button>
-                <button class="extra-btn" :title="t('fen-xiang-ge-qu')" @click="share(currentSong.name, currentSong.hash)"><i
-                        class="fas fa-share"></i></button>
                 <div class="playback-mode">
                     <button class="extra-btn" @click="togglePlaybackMode">
                         <i v-if="currentPlaybackModeIndex != '2'" :class="currentPlaybackMode.icon"
@@ -111,6 +104,20 @@
                             </span>
                             <span>{{ mode.title }}</span>
                         </button>
+                    </div>
+                </div>
+                <div class="more-actions" :class="{ active: showMoreActions }">
+                    <button class="extra-btn" :title="t('geng-duo')" @click="showMoreActions = !showMoreActions">
+                        <i class="fas fa-ellipsis-vertical"></i>
+                    </button>
+                    <div class="player-menu">
+                        <button class="player-menu-item" :title="t('mini-player')" v-if="isElectron()" @click="toggleMiniPlayer">
+                            <i class="fas fa-compress"></i>{{ t('mini-player') }}
+                        </button>
+                        <button class="player-menu-item" :title="t('shou-cang-zhi')" @click="playlistSelect.fetchPlaylists()"><i
+                            class="fas fa-add"></i>{{ t('shou-cang-zhi') }}</button>
+                        <button class="player-menu-item" :title="t('fen-xiang-ge-qu')" @click="share(currentSong.name, currentSong.hash)"><i
+                                class="fas fa-share"></i>{{ t('fen-xiang-ge-qu') }}</button>
                     </div>
                 </div>
                 <button class="extra-btn" :title="t('bo-fang-lie-biao')" @click="queueList.openQueue()"><i class="fas fa-list"></i></button>
@@ -314,6 +321,7 @@ const musicQueueStore = useMusicQueueStore();
 const listenTimeStore = useListenTimeStore();
 const playlists = ref([]);
 const currentTime = ref(0);
+const showMoreActions = ref(false);
 const fullscreenLyricsDefaultSettings = {
     background: 'on',
     fontSize: '24px',
@@ -1706,6 +1714,9 @@ const handleDocumentClick = (event) => {
     }
     if (!target.closest('.playback-speed')) {
         showSpeedMenu.value = false;
+    }
+    if (!target.closest('.more-actions')) {
+        showMoreActions.value = false;
     }
 };
 

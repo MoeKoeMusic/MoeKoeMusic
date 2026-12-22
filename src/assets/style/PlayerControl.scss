@@ -1040,6 +1040,31 @@ $shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.12);
     }
 }
 
+.more-actions {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+
+    > .player-menu {
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(-50%, 4px);
+        pointer-events: none;
+        transition: opacity 0.2s, transform 0.2s, visibility 0s 0.2s;
+        > .player-menu-item {
+            gap: 8px;
+        }
+    }
+
+    &:hover > .player-menu, &.active > .player-menu {
+        opacity: 1;
+        visibility: visible;
+        transform: translate(-50%, 0);
+        pointer-events: auto;
+        transition-delay: 0s;
+    }
+}
+
 .playback-mode-menu {
     opacity: 0;
     visibility: hidden;

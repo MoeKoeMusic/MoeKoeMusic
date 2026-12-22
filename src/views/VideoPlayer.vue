@@ -127,7 +127,8 @@ const handleBackAction = () => {
 };
 
 onMounted(() => {
-    fetchVideoUrl();
+    const volume = localStorage.getItem('player_volume');
+    fetchVideoUrl().then(() => volume && (videoPlayer.value.volume = Number(volume) * 0.01));
 });
 
 onBeforeUnmount(() => {

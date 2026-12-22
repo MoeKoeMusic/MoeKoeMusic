@@ -356,7 +356,7 @@ const isDragging = ref(false);
 const lyricsFlag = ref(false);
 
 // 辅助函数
-const { isElectron, throttle, getVip, desktopLyrics } = useHelpers(t);
+const { isElectron, throttle, getVip, renewLoginStatus, desktopLyrics } = useHelpers(t);
 
 const toggleMiniPlayer = window.electronAPI?.toggleMiniPlayer;
 
@@ -1300,6 +1300,12 @@ const playSongFromQueue = async (direction) => {
         } else {
             console.error('[PlayerControl] 无法获取歌曲URL');
         }
+        if(result.loginExpired && router.currentRoute.value.name !== 'Login')
+            router.replace({
+                name: 'Login',
+                query: { redirect: router.currentRoute.value.path },
+                force: true
+            });
     } catch (error) {
         console.error('[PlayerControl] 切换歌曲时发生错误:', error);
         // 如果出错，尝试播放下一首
@@ -1850,6 +1856,8 @@ onMounted(() => {
 
     // 获取VIP
     getVip();
+    // 刷新登录状态
+    renewLoginStatus();
 
     // 添加事件监听
     document.addEventListener('keydown', handleKeyDown);

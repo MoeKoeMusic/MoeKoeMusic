@@ -1,145 +1,27 @@
 {
   "name": "moekoemusic",
-  "version": "1.7.0",
+  "version": "1.7.4-rc4",
   "homepage": "https://music.moekoe.cn/",
   "main": "electron/main.js",
   "scripts": {
-    "install-all": "npm install && cd api && npm install",
     "serve": "vite",
     "build": "vite build",
     "build:docker": "cross-env VITE_APP_API_URL=/api vite build",
     "preview": "vite preview",
     "electron:serve": "cross-env NODE_ENV=development electron .",
-    "api": "node api/app.js --platform=lite --port=6521",
-    "dev": "npm run api & npm run serve & npm run electron:serve",
-    "build:api:win": "npm run --prefix ./api pkgwin",
-    "build:api:linux": "npm run --prefix ./api pkglinux",
-    "build:api:linux-arm64": "npm run --prefix ./api pkglinux-arm64",
-    "build:api:macos": "npm run --prefix ./api pkgmacos",
-    "electron:build:win": "run-s build:api:win \"electron:build -- --win --publish never\"",
-    "electron:build:linux": "run-s build:api:linux \"electron:build -- --linux --publish never\"",
-    "electron:build:linux-arm64": "run-s build:api:linux-arm64 \"electron:build -- --linux --publish never\"",
-    "electron:build:macos": "run-s build:api:macos \"electron:build -- --mac --x64 --arm64 --publish never\"",
-    "electron:build:macos:universal": "run-s build:api:macos \"electron:build -- --mac --universal --publish never\"",
-    "electron:build:macos:x64": "run-s build:api:macos \"electron:build -- --mac --x64 --publish never\"",
-    "electron:build:macos:arm64": "run-s build:api:macos \"electron:build -- --mac --arm64 --publish never\"",
-    "electron:build": "cross-env NODE_ENV=production electron-builder"
+    "api": "kugoumusicapi --platform=lite --port=6521",
+    "dev": "run-p api serve",
+    "dev:client": "run-p --race serve electron:serve",
+    "electron:build:win": "pnpm run electron:build --win",
+    "electron:build:linux": "pnpm run electron:build --linux",
+    "electron:build:macos": "pnpm run electron:build --mac",
+    "electron:build": "cross-env NODE_ENV=production electron-builder --config electron-builder.config.js --publish never"
   },
   "engines": {
-    "node": ">=20"
-  },
-  "desktopName": "cn.MoeKoe.Music",
-  "build": {
-    "publish": {
-      "provider": "github",
-      "owner": "MoeKoeMusic",
-      "repo": "MoeKoeMusic"
-    },
-    "compression": "normal",
-    "extraResources": [
-      {
-        "from": "build/icons/",
-        "to": "icons/",
-        "filter": [
-          "**/*"
-        ]
-      }
-    ],
-    "extraFiles": [
-      {
-        "from": "api/bin",
-        "to": "api/",
-        "filter": [
-          "**/*"
-        ]
-      },
-      {
-        "from": "public/assets",
-        "to": "assets"
-      }
-    ],
-    "appId": "cn.MoeKoe.Music",
-    "productName": "MoeKoe Music",
-    "copyright": "© 2024 MoeKoe",
-    "directories": {
-      "output": "dist_electron"
-    },
-    "files": [
-      "dist/**/*",
-      "electron/**/*",
-      "package.json"
-    ],
-    "icon": "build/icons/icon",
-    "protocols": [
-      {
-        "name": "MoeKoe Music Protocol",
-        "schemes": [
-          "moekoe"
-        ]
-      }
-    ],
-    "win": {
-      "icon": "build/icons/icon.ico",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64",
-            "ia32"
-          ]
-        }
-      ],
-      "artifactName": "MoeKoe_Music_Setup_v${version}-${arch}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "perMachine": true,
-      "installerIcon": "build/icons/icon.ico",
-      "uninstallerIcon": "build/icons/icon.ico",
-      "installerHeaderIcon": "build/icons/icon.ico",
-      "installerSidebar": "build/installerSidebar.bmp",
-      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
-      "createDesktopShortcut": false,
-      "createStartMenuShortcut": true,
-      "shortcutName": "MoeKoe Music",
-      "include": "build/installer.nsh",
-      "license": "build/license.txt",
-      "language": "2052",
-      "warningsAsErrors": true
-    },
-    "mac": {
-      "x64ArchFiles": "*",
-      "icon": "build/icons/icon.icns",
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "identity": null,
-      "artifactName": "MoeKoe_Music_v${version}-${arch}.${ext}",
-      "protocols": [
-        {
-          "name": "MoeKoe Music Protocol",
-          "schemes": [
-            "moekoe"
-          ]
-        }
-      ]
-    },
-    "dmg": {
-      "sign": false
-    },
-    "linux": {
-      "icon": "build/icons/linux",
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "category": "Utility",
-      "artifactName": "MoeKoe_Music_v${version}-${arch}.${ext}"
-    }
+    "node": ">=24"
   },
   "type": "module",
+  "private": true,
   "author": {
     "name": "MoeJue",
     "email": "MoeJue@qq.com"
@@ -149,33 +31,40 @@
   "description": "MoeKoe Music",
   "devDependencies": {
     "@types/node": "^24.10.1",
-    "@vitejs/plugin-vue": "^6.0.2",
-    "@vue/compiler-sfc": "^3.5.12",
+    "@unplugin-pwa/vite": "^0.0.3",
+    "@vite-pwa/workbox-build": "^8.0.13",
+    "@vite-pwa/workbox-swkit": "^8.0.13",
+    "@vite-pwa/workbox-window": "^8.0.13",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "@vue/compiler-sfc": "^3.5.44",
     "cross-env": "^7.0.3",
-    "electron": "^39.0.0",
-    "electron-builder": "^26.15.7",
-    "esbuild": "0.25.11",
-    "npm-run-all": "^4.1.5",
-    "sass-embedded": "^1.99.0",
-    "vite": "^7.2.6",
-    "vite-plugin-pwa": "^1.2.0",
-    "vue-loader": "^17.3.1",
-    "wait-on": "^8.0.1"
+    "electron": "^42.11.18",
+    "electron-builder": "^26.18.0",
+    "magicast": "^0.5.5",
+    "npm-run-all2": "^9.0.3",
+    "sass-embedded": "^1.106.0",
+    "vite": "^8.3.7",
+    "vue-loader": "^17.4.2",
+    "wait-on": "^8.0.5"
   },
   "dependencies": {
-    "adm-zip": "^0.5.16",
+    "adm-zip": "^0.6.1",
+    "axios": "^1.20.0",
     "electron-is-dev": "^3.0.1",
-    "electron-log": "^5.2.0",
-    "electron-store": "^10.0.0",
-    "electron-updater": "^6.6.2",
-    "music-metadata": "^11.7.3",
-    "pinia": "^3.0.0",
-    "pinia-plugin-persistedstate": "^4.1.1",
+    "electron-log": "^5.4.4",
+    "electron-store": "^10.1.0",
+    "electron-updater": "^6.8.9",
+    "express": "^5.3.0",
+    "kugoumusicapi": "github:MakcRe/KuGouMusicApi#43136d7",
+    "music-metadata": "^11.16.1",
+    "pinia": "^3.0.4",
+    "pinia-plugin-persistedstate": "^4.7.1",
     "tree-kill": "^1.2.2",
-    "vue": "^3.5.12",
-    "vue-i18n": "^10.0.4",
-    "vue-router": "^4.4.5",
+    "vue": "^3.5.44",
+    "vue-i18n": "^11.4.22",
+    "vue-router": "^4.6.4",
     "vue3-virtual-scroller": "^0.2.3",
-    "ws": "^8.18.1"
+    "websocket-express": "^4.1.0",
+    "ws": "^8.23.1"
   }
 }

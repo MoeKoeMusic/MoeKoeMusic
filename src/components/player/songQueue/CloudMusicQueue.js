@@ -49,7 +49,8 @@ export default function useCloudMusicQueue(t, musicQueueStore, currentSong, time
                 img: cover,
                 timeLength: timeLength || 0,
                 url: response.data.url,
-                isCloud: true
+                isCloud: true,
+                queryAt: Date.now()
             };
 
             // 根据是否需要重置播放位置

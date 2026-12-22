@@ -39,13 +39,14 @@
                             <span class="user-gender" :title="userGenderTitle">
                                 <i :class="userGenderIcon"></i>
                             </span>
-                            <span class="user-duration">{{ formatDuration(userDetail.duration || 0) }} {{
+                            <span class="user-duration">{{ formatDuration(listenTimeMins || userDetail.duration || 0) }} {{
                                 $t('ting-ge-shi-chang') }}</span>
                             <span class="user-age">{{ formatRegTime(userDetail.rtime || 0) }}</span>
                         </div>
                         <div class="user-actions">
                             <span class="action-button" @click="signIn">{{ $t('qian-dao') }}</span>
                             <span class="action-button" @click="getVip">VIP</span>
+                            <span class="action-button" @click="renewLoginStatus">刷新登录状态</span>
                             <span class="action-button" @click="createTeamEventPopup">组队领取 VIP</span>
                         </div>
                     </div>
@@ -171,6 +172,7 @@ import { computed, ref, onMounted } from 'vue';
 import { get } from '../utils/request';
 import { getProfileBgColor } from '../utils/utils';
 import { MoeAuthStore } from '../stores/store';
+import { useListenTimeStore } from '@/stores/listenTime';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { createTeamEventPopup } from '@/utils/teamEvent';
@@ -179,6 +181,8 @@ import CommonSkeleton from '../components/CommonSkeleton.vue';
 const { t } = useI18n();
 const router = useRouter();
 const MoeAuth = MoeAuthStore();
+const { listenTime } = useListenTimeStore();
+const listenTimeMins = computed(() => Math.round(listenTime / 60));
 const user = ref({});
 const userPlaylists = ref([]); // 创建的歌单
 const collectedPlaylists = ref([]); // 收藏的歌单
@@ -446,6 +450,12 @@ const getVip = async () => {
         }
         window.$modal.alert('获取VIP失败-' + error.response.data.error_code);
     }
+}
+const renewLoginStatus = async () => {
+    const result = await MoeAuth.renewToken();
+    if(!result || result.status == -1) return window.$modal.alert('请先登录！');
+    else if(result.status == 1) return window.$modal.alert('已刷新登录状态');
+    else if(result.error_code != -1) return window.$modal.alert(`刷新登录状态失败 [${result.error_code}]`);
 }
 const addAllSongsToQueue = () => {
     props.playerControl.addPlaylistToQueue(listenHistory.value.map(song => ({

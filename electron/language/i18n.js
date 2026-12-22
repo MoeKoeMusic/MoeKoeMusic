@@ -1,7 +1,7 @@
-import Store from 'electron-store';
+import { useStore } from '../util/store.js';
 import { app } from 'electron';
 
-const store = new Store();
+const store = useStore();
 
 const translations = {
   'zh-CN': {
@@ -20,6 +20,10 @@ const translations = {
     'now-playing': '正在播放：',
     'error': '错误',
     'init-error': '初始化应用时发生错误。',
+    'devnet-load-failed': '开发网加载失败',
+    'devnet-load-failed-msg': '无法连接到开发服务器。\n你可以前往设置切换回主网，或启动服务器后重试。',
+    'open-settings': '前往设置',
+    'retry': '重试',
     'api-error': 'API 服务启动失败，请检查！',
     'ok': '确定',
     'shortcut-failed': '快捷键注册失败，请重新尝试',
@@ -55,6 +59,10 @@ const translations = {
     'now-playing': '正在播放：',
     'error': '錯誤',
     'init-error': '初始化應用時發生錯誤。',
+    'devnet-load-failed': '開發網載入失敗',
+    'devnet-load-failed-msg': '無法連線至開發伺服器。\n你可以前往設定切換回主網，或啟動伺服器後重試。',
+    'open-settings': '前往設定',
+    'retry': '重試',
     'api-error': 'API 服務啟動失敗，請檢查！',
     'ok': '確定',
     'shortcut-failed': '快捷鍵註冊失敗，請重新嘗試',
@@ -90,6 +98,10 @@ const translations = {
     'now-playing': 'Now Playing: ',
     'error': 'Error',
     'init-error': 'Error initializing app.',
+    'devnet-load-failed': 'Failed to Load Devnet',
+    'devnet-load-failed-msg': 'Unable to connect to the development server.\nSwitch back to the main network in Settings, or start the server and try again.',
+    'open-settings': 'Open Settings',
+    'retry': 'Retry',
     'api-error': 'API service failed to start!',
     'ok': 'OK',
     'shortcut-failed': 'Shortcut registration failed',
@@ -125,6 +137,10 @@ const translations = {
     'now-playing': 'Сейчас играет: ',
     'error': 'Ошибка',
     'init-error': 'Ошибка инициализации приложения.',
+    'devnet-load-failed': 'Не удалось загрузить сеть разработки',
+    'devnet-load-failed-msg': 'Не удалось подключиться к серверу разработки.\nВернитесь к основной сети в настройках или запустите сервер и повторите попытку.',
+    'open-settings': 'Открыть настройки',
+    'retry': 'Повторить',
     'api-error': 'Не удалось запустить API!',
     'ok': 'ОК',
     'shortcut-failed': 'Не удалось зарегистрировать горячие клавиши',
@@ -160,6 +176,10 @@ const translations = {
     'now-playing': '再生中：',
     'error': 'エラー',
     'init-error': 'アプリの初期化エラー。',
+    'devnet-load-failed': '開発ネットの読み込みに失敗しました',
+    'devnet-load-failed-msg': '開発サーバーに接続できません。\n設定でメインネットに戻すか、サーバーを起動してから再試行してください。',
+    'open-settings': '設定を開く',
+    'retry': '再試行',
     'api-error': 'APIサービスの起動に失敗しました！',
     'ok': 'OK',
     'shortcut-failed': 'ショートカット登録に失敗しました',
@@ -195,6 +215,10 @@ const translations = {
     'now-playing': '재생 중: ',
     'error': '오류',
     'init-error': '앱 초기화 오류.',
+    'devnet-load-failed': '개발넷을 불러오지 못했습니다',
+    'devnet-load-failed-msg': '개발 서버에 연결할 수 없습니다.\n설정에서 메인넷으로 전환하거나 서버를 시작한 후 다시 시도하세요.',
+    'open-settings': '설정 열기',
+    'retry': '다시 시도',
     'api-error': 'API 서비스 시작 실패!',
     'ok': '확인',
     'shortcut-failed': '단축키 등록 실패',
@@ -213,6 +237,45 @@ const translations = {
     'install-now': '지금 설치',
     'install-later': '나중에',
     'non-update': '현재 환경에서는 온라인 업데이트를 지원하지 않습니다. 공식 웹사이트 또는 앱 스토어에서 최신 버전을 다운로드하세요.'
+  },
+  'ar': {
+    'project-home': 'صفحة المشروع',
+    'report-bug': 'الإبلاغ عن مشكلة',
+    'prev-track': 'السابق',
+    'pause': 'إيقاف مؤقت',
+    'play': 'تشغيل',
+    'next-track': 'التالي',
+    'check-updates': 'التحقق من التحديثات',
+    'restart-app': 'إعادة التشغيل',
+    'show-hide': 'إظهار/إخفاء',
+    'quit': 'إنهاء',
+    'no-lyrics': 'لا توجد كلمات',
+    'desktop-lyrics-closed': 'أُغلقت كلمات سطح المكتب',
+    'now-playing': 'قيد التشغيل: ',
+    'error': 'خطأ',
+    'init-error': 'حدث خطأ أثناء تهيئة التطبيق.',
+    'devnet-load-failed': 'تعذّر تحميل شبكة التطوير',
+    'devnet-load-failed-msg': 'تعذّر الاتصال بخادم التطوير.\nيمكنك العودة إلى الشبكة الرئيسية من الإعدادات أو تشغيل الخادم ثم إعادة المحاولة.',
+    'open-settings': 'فتح الإعدادات',
+    'retry': 'إعادة المحاولة',
+    'api-error': 'تعذّر تشغيل خدمة API!',
+    'ok': 'حسنًا',
+    'shortcut-failed': 'تعذّر تسجيل الاختصارات',
+    'hint': 'تنبيه',
+    'update-timeout': 'انتهت مهلة الاتصال بخادم التحديثات',
+    'update-failed': 'تعذّر التحقق من التحديثات',
+    'new-version': 'يتوفر إصدار جديد',
+    'new-version-msg': 'يتوفر الإصدار {version}\n\n{notes}',
+    'no-release-notes': 'لا توجد ملاحظات للإصدار',
+    'update-now': 'التحديث الآن',
+    'later': 'لاحقًا',
+    'update-hint': 'تحديث',
+    'already-latest': 'لديك أحدث إصدار',
+    'update-ready': 'التحديث جاهز',
+    'update-ready-msg': 'نُزّل التحديث. هل تريد تثبيته الآن؟',
+    'install-now': 'التثبيت الآن',
+    'install-later': 'لاحقًا',
+    'non-update': 'التحديث عبر الإنترنت غير متاح في هذه البيئة. نزّل أحدث إصدار من الموقع الرسمي أو من متجر التطبيقات.'
   }
 };
 
@@ -230,6 +293,7 @@ function getLocale() {
   if (systemLang.startsWith('ru')) return 'ru';
   if (systemLang.startsWith('ja')) return 'ja';
   if (systemLang.startsWith('ko')) return 'ko';
+  if (systemLang.startsWith('ar')) return 'ar';
   if (systemLang.startsWith('en')) return 'en';
   return 'zh-CN'; // fallback
 }

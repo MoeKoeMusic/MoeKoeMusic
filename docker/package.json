@@ -1,0 +1,26 @@
+{
+  "name": "moekoemusic-docker",
+  "version": "1.0.0",
+  "homepage": "https://music.moekoe.cn/",
+  "type": "module",
+  "author": {
+    "name": "LateDreamXD",
+    "email": "xiaozhisans@qq.com"
+  },
+  "description": "MoeKoe Music Docker",
+  "private": true,
+  "bin": "app.js",
+  "main": "app.js",
+  "module": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "http-proxy-middleware": "^4.2.2",
+    "kugoumusicapi": "github:MakcRe/KuGouMusicApi#43136d7"
+  }
+}

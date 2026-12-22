@@ -78,10 +78,6 @@
                 </div>
                 <button class="extra-btn" :title="t('wo-xi-huan')" @click="playlistSelect.toLike()"><i
                         class="fas fa-heart"></i></button>
-                <button class="extra-btn" :title="t('shou-cang-zhi')" @click="playlistSelect.fetchPlaylists()"><i
-                        class="fas fa-add"></i></button>
-                <button class="extra-btn" :title="t('fen-xiang-ge-qu')" @click="share(currentSong.name, currentSong.hash)"><i
-                        class="fas fa-share"></i></button>
                 <button class="extra-btn" :title="t('bo-fang-mv')" @click="playCurrentMv"><i
                         class="fas" :class="mvLoading ? 'fa-spinner fa-spin' : 'fa-film'"></i></button>
                 <div class="playback-mode">
@@ -110,6 +106,20 @@
                             </span>
                             <span>{{ mode.title }}</span>
                         </button>
+                    </div>
+                </div>
+                <div class="more-actions" :class="{ active: showMoreActions }">
+                    <button class="extra-btn" :title="t('geng-duo')" @click="showMoreActions = !showMoreActions">
+                        <i class="fas fa-ellipsis-vertical"></i>
+                    </button>
+                    <div class="player-menu">
+                        <button class="player-menu-item" :title="t('mini-player')" v-if="isElectron()" @click="toggleMiniPlayer">
+                            <i class="fas fa-compress"></i>{{ t('mini-player') }}
+                        </button>
+                        <button class="player-menu-item" :title="t('shou-cang-zhi')" @click="playlistSelect.fetchPlaylists()"><i
+                            class="fas fa-add"></i>{{ t('shou-cang-zhi') }}</button>
+                        <button class="player-menu-item" :title="t('fen-xiang-ge-qu')" @click="share(currentSong.name, currentSong.hash)"><i
+                                class="fas fa-share"></i>{{ t('fen-xiang-ge-qu') }}</button>
                     </div>
                 </div>
                 <button class="extra-btn" :title="t('bo-fang-lie-biao')" @click="queueList.openQueue()"><i class="fas fa-list"></i></button>
@@ -280,6 +290,8 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useMusicQueueStore } from '../stores/musicQueue';
+import { useListenTimeStore } from '../stores/listenTime';
+import { MoeAuthStore } from '../stores/store';
 import { useI18n } from 'vue-i18n';
 import PlaylistSelectModal from './PlaylistSelectModal.vue';
 import QueueList from './QueueList.vue';
@@ -309,8 +321,10 @@ const qualityMenuOpen = ref(false);
 const { t } = useI18n();
 const router = useRouter();
 const musicQueueStore = useMusicQueueStore();
+const listenTimeStore = useListenTimeStore();
 const playlists = ref([]);
 const currentTime = ref(0);
+const showMoreActions = ref(false);
 const fullscreenLyricsDefaultSettings = {
     background: 'on',
     fontSize: '24px',
@@ -353,7 +367,9 @@ const isDragging = ref(false);
 const lyricsFlag = ref(false);
 
 // 辅助函数
-const { isElectron, throttle, getVip, desktopLyrics } = useHelpers(t);
+const { isElectron, throttle, getVip, renewLoginStatus, desktopLyrics } = useHelpers(t);
+
+const toggleMiniPlayer = window.electronAPI?.toggleMiniPlayer;
 
 // Easter Egg 相关
 const easterEggImages = [
@@ -427,6 +443,9 @@ const switchQuality = async (option) => {
 
 // 初始化事件回调
 const onSongEnd = () => {
+    // 自然播放结束：上报完整播放并结算会话
+    tickListenSession(false);
+    settleListenSession('end');
     if (currentPlaybackModeIndex.value == 2) return; // 单曲循环
     // 顺序播放：最后一首播放完毕后停止
     if (currentPlaybackModeIndex.value == 3) {
@@ -544,7 +563,7 @@ const volumeValueStyle = computed(() => {
 });
 
 const lyricsHandler = useLyricsHandler(t);
-const { lyricsData, originalLyrics, showLyrics, scrollAmount, SongTips, lyricsMode, toggleLyrics, getLyrics, highlightCurrentChar, resetLyricsHighlight, getCurrentLineText, scrollToCurrentLine, toggleLyricsMode } = lyricsHandler;
+const { lyricsData, originalLyrics, showLyrics, scrollAmount, SongTips, lyricsMode, toggleLyrics, getLyrics, loadLocalLyrics, highlightCurrentChar, resetLyricsHighlight, getCurrentLineText, scrollToCurrentLine, toggleLyricsMode } = lyricsHandler;
 
 const currentLyricsLineIndex = computed(() => {
     if (!lyricsData.value || lyricsData.value.length === 0) return -1;
@@ -596,7 +615,7 @@ const { playbackModes, currentPlaybackModeIndex, currentPlaybackMode, playedSong
 const mediaSession = useMediaSession();
 
 const songQueue = useSongQueue(t, musicQueueStore, queueList);
-const { currentSong, NextSong, addSongToQueue, addCloudMusicToQueue, addLocalMusicToQueue, addLocalPlaylistToQueue, addToNext, getPlaylistAllSongs, addPlaylistToQueue, addCloudPlaylistToQueue, restoreLocalSongCover } = songQueue;
+const { currentSong, NextSong, addSongToQueue, addCloudMusicToQueue, addLocalMusicToQueue, addLocalPlaylistToQueue, addToNext, getPlaylistAllSongs, addPlaylistToQueue, addCloudPlaylistToQueue, restoreLocalSongCover, getLocalSongLyrics } = songQueue;
 
 const resetTrackTimeline = () => {
     currentTime.value = 0;
@@ -772,12 +791,9 @@ let pendingLyricsHash = '';
 let pendingLyricsPromise = null;
 let lastLyricsRetryAt = 0;
 const getCurrentLyrics = async () => {
-    const hash = currentSong.value.hash;
+    const song = currentSong.value;
+    const hash = song.hash;
     if (!hash) return false;
-    if (String(hash).startsWith('local_')) {
-        SongTips.value = t('zan-wu-ge-ci');
-        return false;
-    }
 
     if (pendingLyricsHash === hash && pendingLyricsPromise) {
         return pendingLyricsPromise;
@@ -785,6 +801,12 @@ const getCurrentLyrics = async () => {
 
     pendingLyricsHash = hash;
     pendingLyricsPromise = (async () => {
+        // 本地音乐读取同名的 krc / lrc 歌词文件
+        if (String(hash).startsWith('local_')) {
+            const localLyrics = await getLocalSongLyrics(song);
+            isLyrics = loadLocalLyrics(localLyrics);
+            return isLyrics;
+        }
         isLyrics = await getLyrics(hash);
         return isLyrics;
     })();
@@ -800,6 +822,8 @@ const getCurrentLyrics = async () => {
 };
 const retryMissingLyrics = () => {
     if (isLyrics === false || pendingLyricsPromise) return;
+    // 本地歌词只读取一次，不做网络重试
+    if (String(currentSong.value?.hash || '').startsWith('local_')) return;
 
     const now = Date.now();
     if (now - lastLyricsRetryAt < 1000) return;
@@ -865,10 +889,111 @@ const isBlobUrl = (url) => typeof url === 'string' && url.startsWith('blob:');
 
 const isLocalSong = (song) => !!song?.isLocal || String(song?.hash || '').startsWith('local_');
 
+const isSongUrlExpired = (song) => {
+    if(!song.queryAt) return true;
+    return Date.now() - song.queryAt > 3600000;
+}
+
 const toPlayerSong = (song) => {
     if (!isLocalSong(song)) return song;
     const { file, handle, ...playerSong } = song;
     return playerSong;
+};
+
+// ===== 听歌时长(CSCC)上报 =====
+// 会话结构：{ hash, mixsongid, timeLength, accumulatedMs, lastTick, running }
+let listenSession = null;
+// 上报请求串行队列：保证同一首(及跨首)歌曲的 end/switch 先于下一次 start 到达服务器，避免乱序被拒
+let listenReportChain = Promise.resolve();
+// 两次上报之间的最小间隔(毫秒)：酷狗 CSCC 有频控，间隔过短会返回 errcode=1203 拒绝 start
+const LISTEN_REPORT_MIN_INTERVAL = 2000;
+let lastListenReportDoneAt = 0;
+const enqueueListenReport = (task) => {
+    listenReportChain = listenReportChain.then(async () => {
+        // 与上一次上报完成时间拉开最小间隔，触发频控时静默失败不重试(API 侧要求不重复上报)
+        const waitMs = LISTEN_REPORT_MIN_INTERVAL - (Date.now() - lastListenReportDoneAt);
+        if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+        await task();
+        lastListenReportDoneAt = Date.now();
+    }).catch((error) => {
+        lastListenReportDoneAt = Date.now();
+        console.warn('[PlayerControl] 听歌时长上报队列执行出错:', error);
+    });
+    return listenReportChain;
+};
+
+// 仅上报酷狗在线歌曲且已登录的场景（需要 mixsongid）
+const isListenReportableSong = (song) => {
+    if (!song?.hash) return false;
+    if (isLocalSong(song) || song.isCloud) return false;
+    const mixsongid = Number(song.mixsongid);
+    if (!Number.isSafeInteger(mixsongid) || mixsongid <= 0) return false;
+    try {
+        return !!MoeAuthStore().isAuthenticated;
+    } catch (error) {
+        return false;
+    }
+};
+
+// 结算会话的播放中时间片段（开始累计/停止累计）
+const tickListenSession = (isPlaying) => {
+    if (!listenSession) return;
+    if (isPlaying && !listenSession.running) {
+        listenSession.running = true;
+        listenSession.lastTick = Date.now();
+    } else if (!isPlaying && listenSession.running) {
+        listenSession.accumulatedMs += Date.now() - listenSession.lastTick;
+        listenSession.running = false;
+    }
+};
+
+// 结算并上报当前会话：end=自然完整播放, switch=被切歌等中断
+const settleListenSession = (type) => {
+    const session = listenSession;
+    if (!session) return;
+    listenSession = null;
+    // 上报前补结算仍在播放中的时间片段
+    const elapsedMs = session.accumulatedMs + (session.running ? Date.now() - session.lastTick : 0);
+    let duration;
+    if (type === 'end') {
+        // 完整播放：按歌曲全长上报；若经历过单曲循环(loop 不触发 ended，圈数时长会持续累计)，取累计值以免丢失
+        const fullSeconds = (Number.isFinite(audio.duration) && audio.duration > 0)
+            ? audio.duration
+            : (session.timeLength || 0);
+        duration = Math.max(Math.round(fullSeconds * 1000), Math.round(elapsedMs));
+    } else {
+        // 中断播放：按实际聆听时长上报（含单曲循环各圈累计）
+        duration = Math.round(elapsedMs);
+    }
+    if (!Number.isSafeInteger(duration) || duration <= 0) return;
+    const mixsongid = session.mixsongid;
+    enqueueListenReport(() => listenTimeStore.reportCsccEvent(type, {
+        mixsongid,
+        duration,
+        diff_sec: Math.round(duration / 1000)
+    }));
+};
+
+// 歌曲开始播放成功后调用：按中断结算上一首会话，并为新歌开启会话
+const handleListenSessionOnSongStarted = (song) => {
+    if (listenSession && listenSession.hash === song?.hash) {
+        // 同一首歌重播（切音质/失败重试等），保留原会话不打断统计
+        tickListenSession(!audio.paused);
+        return;
+    }
+    settleListenSession('switch');
+    if (!isListenReportableSong(song)) return;
+    listenSession = {
+        hash: song.hash,
+        mixsongid: Number(song.mixsongid),
+        timeLength: song.timeLength || 0,
+        accumulatedMs: 0,
+        lastTick: Date.now(),
+        running: !audio.paused
+    };
+    const mixsongid = listenSession.mixsongid;
+    // 入队串行执行：若存在前一首歌的 end/switch 上报，start 会在其完成后才发出
+    enqueueListenReport(() => listenTimeStore.reportCsccEvent('start', { mixsongid }));
 };
 
 // 播放歌曲
@@ -919,6 +1044,7 @@ const playSong = async (song) => {
                 await playPromise;
                 console.log('[PlayerControl] 成功开始播放歌曲');
                 playing.value = true;
+                handleListenSessionOnSongStarted(currentSong.value);
             }
         } catch (playError) {
             if(playError.name.includes('NotSupportedError')) {
@@ -932,6 +1058,7 @@ const playSong = async (song) => {
             try {
                 await audio.play();
                 playing.value = true;
+                handleListenSessionOnSongStarted(currentSong.value);
             } catch (retryError) {
                 console.error('[PlayerControl] 重试播放失败:', retryError);
                 window.$modal.alert(t('bo-fang-shi-bai'));
@@ -957,6 +1084,8 @@ const playSong = async (song) => {
                 ...savedLocalSong,
                 url: ''
             }));
+            // 本地音乐尝试加载同名歌词文件
+            getCurrentLyrics();
             window.electron?.ipcRenderer?.send('current-song-updated');
             return;
         }
@@ -987,6 +1116,15 @@ const resumePlayback = async () => {
     } else if (!audio.src) {
         console.log('[PlayerControl] 音频源为空，尝试重新设置');
         if (currentSong.value.url && !isLocalSong(currentSong.value)) {
+            if(isSongUrlExpired(currentSong.value)) {
+                console.log('[PlayerControl] 重新获取当前歌曲 url');
+                const song = currentSong.value;
+                const result = await addSongToQueue(song.hash, song.name, song.img, song.author);
+                if (result && result.song) {
+                    playSong(result.song);
+                    return true;
+                }
+            }
             console.log('[PlayerControl] 从当前歌曲获取URL:', currentSong.value.url);
             audio.src = currentSong.value.url;
         } else {
@@ -1045,6 +1183,8 @@ const resumePlayback = async () => {
         await ensureAudioContextRunning();
         await audio.play();
         playing.value = true;
+        // 应用重启后续播恢复时，为当前歌曲建立上报会话
+        handleListenSessionOnSongStarted(currentSong.value);
         return true;
     } catch (retryError) {
         console.error('[PlayerControl] 播放失败:', retryError);
@@ -1171,6 +1311,12 @@ const playSongFromQueue = async (direction) => {
         } else {
             console.error('[PlayerControl] 无法获取歌曲URL');
         }
+        if(result.loginExpired && router.currentRoute.value.name !== 'Login')
+            router.replace({
+                name: 'Login',
+                query: { redirect: router.currentRoute.value.path },
+                force: true
+            });
     } catch (error) {
         console.error('[PlayerControl] 切换歌曲时发生错误:', error);
         // 如果出错，尝试播放下一首
@@ -1597,6 +1743,9 @@ const handleDocumentClick = (event) => {
     if (!target.closest('.playback-speed')) {
         showSpeedMenu.value = false;
     }
+    if (!target.closest('.more-actions')) {
+        showMoreActions.value = false;
+    }
 };
 
 const syncDesktopLyricsFont = (settings = JSON.parse(localStorage.getItem('settings') || '{}')) => {
@@ -1681,8 +1830,12 @@ onMounted(() => {
             // 如果有URL，恢复播放源
             if (savedSong.url) {
                 if (!isLocalSong(savedSong)) {
-                    console.log('[PlayerControl] 从缓存恢复音频源:', savedSong.url);
-                    audio.src = savedSong.url;
+                    if(isSongUrlExpired(savedSong))
+                        console.log('[PlayerControl] 缓存 url 已过期');
+                    else {
+                        console.log('[PlayerControl] 从缓存恢复音频源:', savedSong.url);
+                        audio.src = savedSong.url;
+                    }
                 }
             } else {
                 console.log('[PlayerControl] 缓存的歌曲没有URL');
@@ -1742,6 +1895,8 @@ onMounted(() => {
 
     // 获取VIP
     getVip();
+    // 刷新登录状态
+    renewLoginStatus();
 
     // 添加事件监听
     document.addEventListener('keydown', handleKeyDown);
@@ -1749,20 +1904,27 @@ onMounted(() => {
     window.addEventListener('settings-change', handleSettingsChange);
     window.addEventListener('resize', handleWindowResize);
 
+    const syncPlayingState = () => {
+        if(isElectron())
+            window.electron.ipcRenderer.send('play-pause-action', playing.value, audio.currentTime);
+    }
+
     // 设置特定于PlayerControl的监听器
     audio.addEventListener('pause', () => {
         playing.value = false;
         console.log('[PlayerControl] 暂停事件');
+        tickListenSession(false);
         // 暂停时清除SMTC位置状态
         mediaSession.clearPositionState();
-        if (isElectron()) window.electron.ipcRenderer.send('play-pause-action', playing.value, audio.currentTime);
+        syncPlayingState();
     });
 
     audio.addEventListener('play', () => {
         playing.value = true;
         console.log('[PlayerControl] 播放事件');
+        tickListenSession(true);
         if (!lyricsData.value.length) getCurrentLyrics();
-        if (isElectron()) window.electron.ipcRenderer.send('play-pause-action', playing.value, audio.currentTime);
+        syncPlayingState();
     });
 
     audio.addEventListener('error', async (e) => {
@@ -1777,6 +1939,8 @@ onMounted(() => {
             window.$modal.alert(t('yin-pin-jia-zai-shi-bai'));
         }
     });
+
+    window.electron?.ipcRenderer.on('sync-playing-state', syncPlayingState);
 
     console.log('[PlayerControl] 音频初始化完成');
 });
@@ -1793,6 +1957,8 @@ watch(lyricsData, (newLyrics) => {
 
 // 组件卸载清理
 onUnmounted(() => {
+    // 关闭前把仍在进行中的听歌会话按中断上报一次
+    settleListenSession('switch');
     // 清除自动切换定时器
     clearAutoSwitchTimer();
     stopLyricsBackgroundCarousel();

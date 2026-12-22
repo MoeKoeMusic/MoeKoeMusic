@@ -1,4 +1,5 @@
 import { get } from '../../../utils/request';
+import { isRiskError } from '../../../utils/riskVerify';
 import { MoeAuthStore } from '../../../stores/store';
 
 const QUALITY_LEVELS = ['128', '320', 'flac', 'high', 'viper_atmos', 'viper_clear', 'viper_tape'];
@@ -11,6 +12,7 @@ const QUALITY_LABELS = {
     viper_clear: '超清',
     viper_tape: '母带'
 };
+const LOGIN_EXPIRED_CODES = [20017, 20018];
 
 const normalizeQuality = (quality) => {
     return QUALITY_LEVELS.includes(quality) ? quality : '128';
@@ -19,6 +21,12 @@ const normalizeQuality = (quality) => {
 const getFallbackChain = (quality) => QUALITY_LEVELS.slice(0, QUALITY_LEVELS.indexOf(normalizeQuality(quality)) + 1).reverse();
 
 const getQualityLabel = (quality) => QUALITY_LABELS[quality] || '';
+
+const isRiskRequestError = (error) => {
+    const response = error?.response;
+    const message = response?.data?.error;
+    return isRiskError(response?.data, response?.headers) || (typeof message === 'string' && message.includes('验证'));
+};
 
 const getPrivilegeVariants = (response) => {
     const variants = [];
@@ -78,6 +86,8 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
         const requestId = ++activeSongRequestId;
         const isStaleRequest = () => requestId !== activeSongRequestId;
         const currentSongHash = currentSong.value.hash;
+        // 切换音质等同一首歌的重复请求沿用已获取的 mixsongid，避免丢失
+        const previousMixSongId = currentSongHash === hash ? (Number(currentSong.value.mixsongid) || null) : null;
         if (typeof window !== 'undefined' && typeof window.electron !== 'undefined') {
             window.electron.ipcRenderer.send('set-tray-title', name + ' - ' + author);
         }
@@ -92,6 +102,7 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
             currentSong.value.resolvedQuality = '';
             currentSong.value.qualityLabel = '';
             currentSong.value.qualityOptions = [];
+            currentSong.value.mixsongid = previousMixSongId;
 
             console.log('[SongQueue] 获取歌曲:', hash, name);
 
@@ -107,6 +118,7 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
             let response = null;
             let selectedCandidate = { hash, quality: '' };
             let qualityOptions = [];
+            let mixSongId = previousMixSongId;
 
             if (!isAuth) {
                 data.free_part = 1;
@@ -125,11 +137,17 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
                     if (qualityOptions.length === 0) {
                         const privilegeResponse = await get(`/privilege/lite`, { hash: hash });
                         if (isStaleRequest()) return { stale: true };
+                        if (isRiskError(privilegeResponse)) return { error: true };
                         qualityOptions = getQualityOptions(privilegeResponse);
+                        // /song/url 不返回 mixsongid，从 /privilege/lite 的 album_audio_id 提取，供听歌时长上报使用
+                        const albumAudioId = Number(privilegeResponse?.data?.[0]?.album_audio_id);
+                        if (Number.isSafeInteger(albumAudioId) && albumAudioId > 0) {
+                            mixSongId = albumAudioId;
+                        }
                     }
                     candidates = getPrivilegeCandidates(qualityOptions, q, hash);
                 } catch (error) {
-                    if (error.response?.data?.error?.includes('验证')) {
+                    if (isRiskRequestError(error)) {
                         throw error;
                     }
                     if (error.response?.data?.status == 2) {
@@ -149,6 +167,7 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
 
                         if (candidateResponse.status !== 1) {
                             response = candidateResponse;
+                            if (isRiskError(response)) break;
                             continue;
                         }
 
@@ -167,7 +186,7 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
                         selectedCandidate = candidate;
                         break;
                     } catch (error) {
-                        if (error.response?.data?.error?.includes('验证')) {
+                        if (isRiskRequestError(error)) {
                             throw error;
                         }
                         if (error.response?.data?.status == 2) {
@@ -180,13 +199,19 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
 
             if (isStaleRequest()) return { stale: true };
 
+            if (response.status == 2 || LOGIN_EXPIRED_CODES.includes(Number(response.error_code))) {
+                await window.$modal.alert(t('deng-lu-shi-xiao-qing-zhong-xin-deng-lu'));
+                MoeAuthStore().clearData?.();
+                return { error: true, loginExpired: true };
+            }
+
             if (!response || response.status !== 1) {
                 console.error('[SongQueue] 获取音乐URL失败:', response);
                 currentSong.value.author = currentSong.value.name = t('huo-qu-yin-le-shi-bai');
                 if (response?.status == 3) {
                     currentSong.value.name = t('gai-ge-qu-zan-wu-ban-quan');
                 }
-                if (musicQueueStore.queue.length === 0) return { error: true };
+                if (isRiskError(response) || musicQueueStore.queue.length === 0) return { error: true };
                 currentSong.value.author = t('3-miao-hou-zi-dong-qie-huan-xia-yi-shou');
 
                 // 返回需要切换到下一首的标志，而不是直接调用playSongFromQueue
@@ -200,6 +225,7 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
                 currentSong.value.resolvedQuality = selectedCandidate.quality || '';
                 currentSong.value.qualityLabel = getQualityLabel(selectedCandidate.quality);
                 currentSong.value.qualityOptions = qualityOptions.map(option => ({ ...option }));
+                currentSong.value.mixsongid = mixSongId;
                 console.log('[SongQueue] 获取到音乐URL:', currentSong.value.url);
             } else {
                 console.error('[SongQueue] 未获取到音乐URL');
@@ -215,6 +241,7 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
                 resolvedQuality: selectedCandidate.quality || '',
                 qualityLabel: getQualityLabel(selectedCandidate.quality),
                 qualityOptions: qualityOptions.map(option => ({ ...option })),
+                mixsongid: mixSongId,
                 name: name,
                 img: img,
                 author: author,
@@ -225,7 +252,8 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
                     volume: response.volume || 0,
                     volumeGain: response.volume_gain || 0,
                     volumePeak: response.volume_peak || 1
-                }
+                },
+                queryAt: Date.now()
             };
 
             // 根据是否需要重置播放位置
@@ -253,13 +281,14 @@ export default function useOnlineMusicQueue(t, musicQueueStore, currentSong, tim
             if (isStaleRequest()) return { stale: true };
             console.error('[SongQueue] 获取音乐地址出错:', error);
             currentSong.value.author = currentSong.value.name = t('huo-qu-yin-le-di-zhi-shi-bai');
-            if (error.response?.data?.error?.includes('验证')) {
+            if (isRiskRequestError(error)) {
                 window.$modal.alert('账户风控,请稍候重试!');
                 return { error: true};
             }
-            if (error.response?.data?.status == 2) {
-                window.$modal.alert(t('deng-lu-shi-xiao-qing-zhong-xin-deng-lu'));
-                return { error: true};
+            if (error.response?.data?.status == 2 || LOGIN_EXPIRED_CODES.includes(Number(error.response?.data?.error_code))) {
+                await window.$modal.alert(t('deng-lu-shi-xiao-qing-zhong-xin-deng-lu'));
+                MoeAuthStore().clearData?.();
+                return { error: true, loginExpired: true };
             }
             if (musicQueueStore.queue.length === 0) return { error: true };
             currentSong.value.author = t('3-miao-hou-zi-dong-qie-huan-xia-yi-shou');

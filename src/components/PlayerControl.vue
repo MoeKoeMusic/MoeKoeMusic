@@ -61,9 +61,6 @@
                 </button>
             </div>
             <div class="extra-controls">
-                <button class="extra-btn" :title="t('mini-player')" v-if="isElectron()" @click="toggleMiniPlayer">
-                    <i class="fas fa-compress"></i>
-                </button>
                 <button class="extra-btn" :title="t('zhuo-mian-ge-ci')" v-if="isElectron()" @click="desktopLyrics"><i
                         class="fas">词</i></button>
                 <div class="playback-speed">
@@ -81,10 +78,6 @@
                 </div>
                 <button class="extra-btn" :title="t('wo-xi-huan')" @click="playlistSelect.toLike()"><i
                         class="fas fa-heart"></i></button>
-                <button class="extra-btn" :title="t('shou-cang-zhi')" @click="playlistSelect.fetchPlaylists()"><i
-                        class="fas fa-add"></i></button>
-                <button class="extra-btn" :title="t('fen-xiang-ge-qu')" @click="share(currentSong.name, currentSong.hash)"><i
-                        class="fas fa-share"></i></button>
                 <div class="playback-mode">
                     <button class="extra-btn" @click="togglePlaybackMode">
                         <i v-if="currentPlaybackModeIndex != '2'" :class="currentPlaybackMode.icon"
@@ -111,6 +104,22 @@
                             </span>
                             <span>{{ mode.title }}</span>
                         </button>
+                    </div>
+                </div>
+                <div class="more-actions" :class="{ active: showMoreActions }">
+                    <button class="extra-btn" :title="t('geng-duo')" @click="showMoreActions = !showMoreActions">
+                        <i class="fas fa-ellipsis-vertical"></i>
+                    </button>
+                    <div class="player-menu">
+                        <button class="player-menu-item" :title="t('mini-player')" v-if="isElectron()" @click="toggleMiniPlayer">
+                            <i class="fas fa-compress"></i>{{ t('mini-player') }}
+                        </button>
+                        <button class="player-menu-item" :title="t('bo-fang-mv')" v-if="currentSongMv?.hash" @click="playCurrentMv">
+                            <i class="fas fa-film"></i>{{ t('bo-fang-mv') }}</button>
+                        <button class="player-menu-item" :title="t('shou-cang-zhi')" @click="playlistSelect.fetchPlaylists()"><i
+                            class="fas fa-add"></i>{{ t('shou-cang-zhi') }}</button>
+                        <button class="player-menu-item" :title="t('fen-xiang-ge-qu')" @click="share(currentSong.name, currentSong.hash)"><i
+                            class="fas fa-share"></i>{{ t('fen-xiang-ge-qu') }}</button>
                     </div>
                 </div>
                 <button class="extra-btn" :title="t('bo-fang-lie-biao')" @click="queueList.openQueue()"><i class="fas fa-list"></i></button>
@@ -288,7 +297,7 @@ import PlaylistSelectModal from './PlaylistSelectModal.vue';
 import QueueList from './QueueList.vue';
 import FullscreenLyricsSettings from './FullscreenLyricsSettings.vue';
 import { useRouter } from 'vue-router';
-import { getCover, getAudioOutputDeviceSignature, share } from '../utils/utils';
+import { getCover, getAudioOutputDeviceSignature, share, openMvPlayer } from '../utils/utils';
 import { get } from '../utils/request';
 import { createTeamEventPopup, actions as teamEventActions } from '@/utils/teamEvent';
 
@@ -303,6 +312,7 @@ import {
     useHelpers,
     setAudioOutputDevice
 } from './player';
+import { resolveSongMv } from '../utils/mv.js';
 
 // 基础设置
 const queueList = ref(null);
@@ -314,6 +324,7 @@ const musicQueueStore = useMusicQueueStore();
 const listenTimeStore = useListenTimeStore();
 const playlists = ref([]);
 const currentTime = ref(0);
+const showMoreActions = ref(false);
 const fullscreenLyricsDefaultSettings = {
     background: 'on',
     fontSize: '24px',
@@ -354,6 +365,8 @@ const coverMode = ref(localStorage.getItem('lyrics-cover-mode') || 'square');
 
 const isDragging = ref(false);
 const lyricsFlag = ref(false);
+
+const currentSongMv = ref();
 
 // 辅助函数
 const { isElectron, throttle, getVip, renewLoginStatus, desktopLyrics } = useHelpers(t);
@@ -828,6 +841,10 @@ const formattedDuration = computed(() => formatTime(currentSong.value?.timeLengt
 watch(() => currentSong.value.hash, () => {
     qualityMenuOpen.value = false;
     loadLyricsCoverImages();
+});
+
+watch(() => currentSong.value.mixsongid, async (mixsongid) => {
+    currentSongMv.value = await resolveSongMv(mixsongid);
 });
 
 watch(() => [lyricsBackground.value, showLyrics.value], () => {
@@ -1600,6 +1617,14 @@ const pausePlayback = (reason) => {
     if (reason) console.log('[PlayerControl] 暂停播放:', reason);
 };
 
+// 播放当前歌曲的 MV
+const playCurrentMv = async () => {
+    const mv = currentSongMv.value;
+    if(!mv || !mv.hash) return;
+    pausePlayback('播放 MV');
+    await openMvPlayer(router, mv.hash, mv.title);
+};
+
 const showSpeedMenu = ref(false);
 const currentSpeed = ref(1.0);
 const playbackSpeeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
@@ -1706,6 +1731,9 @@ const handleDocumentClick = (event) => {
     }
     if (!target.closest('.playback-speed')) {
         showSpeedMenu.value = false;
+    }
+    if (!target.closest('.more-actions')) {
+        showMoreActions.value = false;
     }
 };
 

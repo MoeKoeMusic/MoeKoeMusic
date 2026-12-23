@@ -127,7 +127,8 @@ const handleBackAction = () => {
 };
 
 onMounted(() => {
-    fetchVideoUrl();
+    const volume = localStorage.getItem('player_volume');
+    fetchVideoUrl().then(() => volume && (videoPlayer.value.volume = Number(volume) * 0.01));
 });
 
 onBeforeUnmount(() => {
@@ -161,6 +162,7 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     gap: 20px;
+    app-region: drag;
 }
 
 .back-btn {
@@ -172,6 +174,7 @@ onBeforeUnmount(() => {
     padding: 8px 16px;
     border-radius: 4px;
     transition: background-color 0.3s;
+    app-region: no-drag;
 
     &:hover {
         background-color: rgba(255, 255, 255, 0.1);

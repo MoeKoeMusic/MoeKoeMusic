@@ -126,15 +126,13 @@ export default () => {
                 logger.log('内置 API 输出 (来自外部的请求): [OK]', req.originalUrl);
                 res.header(moduleResponse.headers).status(moduleResponse.status).send(moduleResponse.body);
             } catch (e) {
-                const moduleResponse = e;
-
-                if (!moduleResponse.body) {
+                if (!e.body) {
                     res.status(404).send({ code: 404, data: null, msg: 'Not Found' });
                     return;
                 }
 
-                logger.error('内置 API 输出 (来自外部的请求): [ERR]', moduleDef.route, moduleResponse);
-                res.header(moduleResponse.headers).status(moduleResponse.status).send(moduleResponse.body);
+                logger.error(`内置 API 输出 (来自外部的请求): [ERR] ${e.status ?? ''}`, moduleDef.route, e.body);
+                res.header(e.headers).status(e.status).send(e.body);
             }
         });
     }

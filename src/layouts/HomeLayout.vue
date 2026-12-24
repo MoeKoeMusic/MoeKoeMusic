@@ -266,7 +266,6 @@ main {
 
 .page-route-enter-active {
     animation: page-route-enter 0.45s ease-out;
-    transform-style: preserve-3d;
     will-change: opacity;
 }
 

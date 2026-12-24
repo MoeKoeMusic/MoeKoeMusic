@@ -1,14 +1,16 @@
-import { ref, nextTick } from 'vue';
+import { ref, shallowRef, nextTick } from 'vue';
 import { get } from '../../utils/request';
+import { normalizeLineCharacters, findActiveLineIndex } from './LyricsTimeline';
 
 export default function useLyricsHandler(t) {
-    const lyricsData = ref([]);
+    const lyricsData = shallowRef([]);
     const originalLyrics = ref('');
     const showLyrics = ref(false);
     const scrollAmount = ref(null);
+    const activeLineIndex = ref(-1);
     const SongTips = ref(t('zan-wu-ge-ci'));
     const lyricsMode = ref('translation'); // 'translation' 翻译模式 或 'romanization' 音译模式
-    let currentLineIndex = 0;
+    let currentLineIndex = -1;
     let activeLyricsRequestId = 0;
     const isLocalHash = (hash) => String(hash || '').startsWith('local_');
 
@@ -19,8 +21,8 @@ export default function useLyricsHandler(t) {
             SongTips.value = lyricsData.value.length ? '' : t('zan-wu-ge-ci');
             if (showLyrics.value) {
                 nextTick(() => {
-                    const currentLineIndex = getCurrentLineIndex(currentTime);
-                    if (currentLineIndex !== -1) scrollToCurrentLine(currentLineIndex);
+                    const lineIndex = getCurrentLineIndex(currentTime);
+                    if (lineIndex !== -1) scrollToCurrentLine(lineIndex, { force: true });
                     else centerFirstLine();
                 });
             }
@@ -33,8 +35,8 @@ export default function useLyricsHandler(t) {
         else if (showLyrics.value) {
             nextTick(() => {
                 // 从全局 audio 对象获取当前播放时间
-                const currentLineIndex = getCurrentLineIndex(currentTime);
-                if (currentLineIndex !== -1) scrollToCurrentLine(currentLineIndex);
+                const lineIndex = getCurrentLineIndex(currentTime);
+                if (lineIndex !== -1) scrollToCurrentLine(lineIndex, { force: true });
                 else centerFirstLine();
             });
         }
@@ -171,9 +173,10 @@ export default function useLyricsHandler(t) {
                 }
             }
 
-            // 保存有效歌词行
-            if (characters.length > 0) {
-                parsedLyrics.push({ characters });
+            // 保存有效歌词行并规范化字符时间戳
+            const normalizedCharacters = normalizeLineCharacters(characters);
+            if (normalizedCharacters.length > 0) {
+                parsedLyrics.push({ characters: normalizedCharacters });
             }
         });
 
@@ -301,9 +304,11 @@ export default function useLyricsHandler(t) {
                 ? nextStart
                 : line.startTime + 3000;
             const hasWordTags = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/.test(line.content);
-            const characters = hasWordTags
-                ? buildEnhancedLrcCharacters(line.content, line.startTime, endTime)
-                : buildLrcCharacters(line.content, line.startTime, endTime);
+            const characters = normalizeLineCharacters(
+                hasWordTags
+                    ? buildEnhancedLrcCharacters(line.content, line.startTime, endTime)
+                    : buildLrcCharacters(line.content, line.startTime, endTime)
+            );
             if (!characters.length) return;
             const parsedLine = { characters };
             if (line.translated) parsedLine.translated = line.translated;
@@ -316,6 +321,8 @@ export default function useLyricsHandler(t) {
     // 解析歌词（网络歌词固定为 KRC 格式）
     const parseLyrics = (text, parseTranslation = true) => {
         const parsedLyrics = parseKrcLyrics(text, parseTranslation);
+        currentLineIndex = -1;
+        activeLineIndex.value = -1;
         lyricsData.value = parsedLyrics;
     };
 
@@ -333,6 +340,8 @@ export default function useLyricsHandler(t) {
     const loadLocalLyrics = (lyrics, parseTranslation = isTranslationEnabled()) => {
         const text = lyrics?.text ? String(lyrics.text) : '';
         if (!text.trim()) {
+            currentLineIndex = -1;
+            activeLineIndex.value = -1;
             lyricsData.value = [];
             originalLyrics.value = '';
             SongTips.value = t('zan-wu-ge-ci');
@@ -354,18 +363,24 @@ export default function useLyricsHandler(t) {
             }
 
             if (!parsedLyrics.length) {
+                currentLineIndex = -1;
+                activeLineIndex.value = -1;
                 lyricsData.value = [];
                 originalLyrics.value = '';
                 SongTips.value = t('zan-wu-ge-ci');
                 return false;
             }
 
+            currentLineIndex = -1;
+            activeLineIndex.value = -1;
             originalLyrics.value = text;
             lyricsData.value = parsedLyrics;
             centerFirstLine();
             return true;
         } catch (error) {
             console.warn('[LyricsHandler] 解析本地歌词失败:', error);
+            currentLineIndex = -1;
+            activeLineIndex.value = -1;
             lyricsData.value = [];
             originalLyrics.value = '';
             SongTips.value = t('zan-wu-ge-ci');
@@ -387,151 +402,84 @@ export default function useLyricsHandler(t) {
         const lyricsElement = document.getElementById('lyrics');
         if (!lyricsElement) return;
         const lyricsHeight = lyricsElement.offsetHeight;
-        scrollAmount.value = (containerHeight - lyricsHeight) / 2;
+        scrollAmount.value = Math.round((containerHeight - lyricsHeight) / 2);
     };
 
     // 滚动到当前歌词行
-    const scrollToCurrentLine = (lineIndex) => {
-        if (currentLineIndex === lineIndex) return;
+    const scrollToCurrentLine = (lineIndex, { force = false } = {}) => {
+        if (!Number.isInteger(lineIndex) || lineIndex < 0) return;
+        if (!force && currentLineIndex === lineIndex) return;
 
         currentLineIndex = lineIndex;
-        // 当前行用 font-size 放大会改变各行高度，须等 DOM 应用放大后再测量，否则用旧布局定位会偏移
         nextTick(() => {
             const lyricsContainer = document.getElementById('lyrics-container');
             if (!lyricsContainer) return;
             const containerHeight = lyricsContainer.offsetHeight;
-            const lineElement = document.querySelectorAll('.line-group')[lineIndex];
+            const lineElement =
+                document.querySelector(`#lyrics .line-group[data-line-index="${lineIndex}"]`) ||
+                document.querySelectorAll('.line-group')[lineIndex];
             if (lineElement) {
                 const lineHeight = lineElement.offsetHeight;
-                scrollAmount.value = -lineElement.offsetTop + (containerHeight / 2) - (lineHeight / 2) - 32;
+                scrollAmount.value = Math.round(-lineElement.offsetTop + (containerHeight / 2) - (lineHeight / 2) - 32);
             }
         });
     };
 
-    // 高亮当前字符
+    // 同步当前播放行与滚动位置（逐字进度改由 rAF 驱动的纯 DOM 同步器精确更新）
     const highlightCurrentChar = (currentTime, scroll = true) => {
-        const currentTimeMs = currentTime * 1000;
-        let currentActiveLineIndex = -1;
-        
-        lyricsData.value.forEach((lineData, lineIndex) => {
-            let isLineActive = false;
-            let hasHighlightedChar = false;
-            
-            lineData.characters.forEach((charData) => {
-                // 更精确的时间判断
-                if (currentTimeMs >= charData.startTime && currentTimeMs <= charData.endTime) {
-                    if (!charData.highlighted) {
-                        charData.highlighted = true;
-                        hasHighlightedChar = true;
-                    }
-                    isLineActive = true;
-                } else if (currentTimeMs > charData.endTime) {
-                    // 已经播放过的字符保持高亮
-                    if (!charData.highlighted) {
-                        charData.highlighted = true;
-                    }
-                } else {
-                    // 还未播放的字符取消高亮
-                    charData.highlighted = false;
-                }
-            });
-
-            // 如果当前行有活跃字符，记录为当前行
-            if (isLineActive) {
-                currentActiveLineIndex = lineIndex;
-            }
-
-            // 处理滚动
-            if (scroll && hasHighlightedChar) {
-                scrollToCurrentLine(lineIndex);
-            }
-        });
-        
-        // 如果没有找到活跃行，尝试找到最接近的行
-        if (currentActiveLineIndex === -1 && lyricsData.value.length > 0) {
-            for (let i = 0; i < lyricsData.value.length; i++) {
-                const lineData = lyricsData.value[i];
-                const firstChar = lineData.characters[0];
-                const lastChar = lineData.characters[lineData.characters.length - 1];
-                
-                if (firstChar && lastChar && 
-                    currentTimeMs >= firstChar.startTime && 
-                    currentTimeMs <= lastChar.endTime) {
-                    currentActiveLineIndex = i;
-                    break;
-                }
-            }
+        const lineIndex = getCurrentLineIndex(currentTime);
+        if (activeLineIndex.value !== lineIndex) {
+            activeLineIndex.value = lineIndex;
         }
+        if (scroll && lineIndex >= 0) {
+            scrollToCurrentLine(lineIndex);
+        }
+        return lineIndex;
     };
 
-    // 重置歌词高亮状态
+    // 重置歌词高亮与行定位
     const resetLyricsHighlight = (currentTime) => {
-        if (!lyricsData.value) return;
+        if (!lyricsData.value || lyricsData.value.length === 0) {
+            currentLineIndex = -1;
+            activeLineIndex.value = -1;
+            return -1;
+        }
 
-        const currentTimeMs = currentTime * 1000;
-        let currentActiveLineIndex = -1;
+        const lineIndex = getCurrentLineIndex(currentTime);
+        activeLineIndex.value = lineIndex;
 
-        lyricsData.value.forEach((lineData, lineIndex) => {
-            let isCurrentLine = false;
-            
-            lineData.characters.forEach(charData => {
-                // 更精确的时间判断
-                if (currentTimeMs >= charData.startTime && currentTimeMs <= charData.endTime) {
-                    charData.highlighted = true;
-                    isCurrentLine = true;
-                } else if (currentTimeMs > charData.endTime) {
-                    // 已经播放过的字符保持高亮
-                    charData.highlighted = true;
-                } else {
-                    // 还未播放的字符取消高亮
-                    charData.highlighted = false;
-                }
-            });
+        if (lineIndex >= 0) {
+            scrollToCurrentLine(lineIndex, { force: true });
+        } else {
+            currentLineIndex = -1;
+            nextTick(centerFirstLine);
+        }
 
-            if (isCurrentLine) {
-                currentActiveLineIndex = lineIndex;
-                scrollToCurrentLine(lineIndex);
-            }
-        });
+        return lineIndex;
     };
 
-    // 获取当前播放行索引
+    // 获取当前播放行索引（二分查找 O(log N)）
     const getCurrentLineIndex = (currentTime) => {
         if (!lyricsData.value || lyricsData.value.length === 0) return -1;
-
-        const currentTimeMs = currentTime * 1000;
-        for (let index = 0; index < lyricsData.value.length; index++) {
-            const lineData = lyricsData.value[index];
-            const nextLineData = lyricsData.value[index + 1];
-            const firstChar = lineData.characters[0];
-            const nextFirstChar = nextLineData?.characters[0];
-
-            if (
-                firstChar && nextFirstChar &&
-                currentTimeMs >= firstChar.startTime &&
-                currentTimeMs <= nextFirstChar.startTime
-            ) return index + 1;
-        }
-        return lyricsData.value.length - 1;
+        return findActiveLineIndex(lyricsData.value, (Number(currentTime) || 0) * 1000);
     };
 
     // 获取当前行歌词文本
     const getCurrentLineText = (currentTime) => {
-        if (!lyricsData.value || lyricsData.value.length === 0) return "";
+        if (!lyricsData.value || lyricsData.value.length === 0) return '';
 
-        for (const lineData of lyricsData.value) {
-            const firstChar = lineData.characters[0];
-            const lastChar = lineData.characters[lineData.characters.length - 1];
+        const currentTimeMs = (Number(currentTime) || 0) * 1000;
+        const lineIndex = findActiveLineIndex(lyricsData.value, currentTimeMs);
+        if (lineIndex < 0) return '';
 
-            if (
-                firstChar && lastChar &&
-                currentTime * 1000 >= firstChar.startTime &&
-                currentTime * 1000 <= lastChar.endTime
-            ) {
-                return lineData.characters.map((char) => char.char).join("");
-            }
+        const lineData = lyricsData.value[lineIndex];
+        const firstChar = lineData?.characters?.[0];
+        const lastChar = lineData?.characters?.[lineData.characters.length - 1];
+
+        if (firstChar && lastChar && currentTimeMs >= firstChar.startTime && currentTimeMs <= lastChar.endTime) {
+            return lineData.characters.map((char) => char.char).join('');
         }
-        return "";
+        return '';
     };
 
     return {
@@ -539,6 +487,7 @@ export default function useLyricsHandler(t) {
         originalLyrics,
         showLyrics,
         scrollAmount,
+        activeLineIndex,
         SongTips,
         lyricsMode,
         toggleLyrics,
@@ -546,6 +495,7 @@ export default function useLyricsHandler(t) {
         loadLocalLyrics,
         highlightCurrentChar,
         resetLyricsHighlight,
+        getCurrentLineIndex,
         getCurrentLineText,
         scrollToCurrentLine,
         toggleLyricsMode

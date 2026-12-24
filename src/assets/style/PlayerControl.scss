@@ -49,7 +49,27 @@ $shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.12);
     width: 100%;
     min-width: 0;
 
+    &:not(.single-lyrics) {
+        .line-group {
+            // 原生以 1.25em 布局，非当前行缩小至 0.8x，当前行以 1:1 清晰像素渲染，避免放大重栅格化跳动与长歌词裁切
+            font-size: 1.25em;
+            transform: scale(0.8);
+            transform-origin: center;
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .line-group.current-line-group {
+            position: relative;
+            z-index: 1;
+            transform: scale(1);
+        }
+    }
+
     &.lyrics-align-left {
+        .line-group {
+            transform-origin: left center;
+        }
+
         .line {
             margin-right: auto;
         }
@@ -64,6 +84,7 @@ $shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.12);
 
     .line-group {
         margin-bottom: 0;
+        padding: 0;
     }
 
     .single-lyric-fade-enter-active,
@@ -96,21 +117,7 @@ $shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.12);
 }
 
 .line-group {
-    margin-bottom: 12px;
-    font-size: 1em;
-    transform-origin: center;
-    transition:
-        font-size 0.42s cubic-bezier(0.18, 1.35, 0.28, 1),
-        filter 0.32s ease;
-    will-change: font-size;
-}
-
-.line-group.current-line-group {
-    position: relative;
-    z-index: 1;
-    // 用 font-size 放大而非 transform: scale，让放大参与布局、按真实尺寸重新折行，避免长歌词溢出裁切
-    font-size: 1.25em;
-    filter: drop-shadow(0 10px 20px rgba(255, 255, 255, 0.16));
+    margin-bottom: 8px;
 }
 
 .line {
@@ -119,6 +126,9 @@ $shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.12);
     border-radius: 10px;
     padding: 0 10px;
     width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: break-word;
     transition: color 0.24s ease, background-color 0.3s ease-in;
 
     &.left {
@@ -166,16 +176,24 @@ $shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.12);
 .char {
     display: inline-block;
     color: transparent;
-    background: linear-gradient(to right, var(--primary-color) 50%, #e3e3e3e8 50%);
-    background-size: 200% 100%;
-    background-position: 100%;
+    background-color: #e3e3e3e8;
     -webkit-background-clip: text;
     background-clip: text;
-    transition: background-position 0.6s ease;
 }
 
-.highlight {
-    background-position: 0%;
+.char.highlight {
+    background-color: var(--primary-color);
+}
+
+.char.char-active {
+    --char-progress: 0;
+    --char-feather: 0.35em;
+    background-color: transparent;
+    background-image: linear-gradient(
+        to right,
+        var(--primary-color) calc(var(--char-progress) * 100% + var(--char-progress) * var(--char-feather) - var(--char-feather)),
+        #e3e3e3e8 calc(var(--char-progress) * 100% + var(--char-progress) * var(--char-feather))
+    );
 }
 
 .line-highlight {
@@ -185,7 +203,7 @@ $shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.12);
     }
 
     .char {
-        background-position: 0%;
+        background-color: var(--primary-color);
     }
 }
 
@@ -193,6 +211,8 @@ $shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.12);
     .char {
         color: #e3e3e3e8;
         background: none;
+        -webkit-background-clip: border-box;
+        background-clip: border-box;
         transition: color 0.24s ease;
     }
 

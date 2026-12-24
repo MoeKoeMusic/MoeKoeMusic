@@ -247,29 +247,23 @@
                 </div>
                 <div id="lyrics-container" @wheel="handleLyricsWheel">
                     <template v-if="lyricsData.length > 0">
-                        <div v-if="lyricsDisplayMode === 'single'" id="lyrics" class="single-lyrics" :class="{ 'line-highlight-mode': lyricsHighlightMode === 'line', 'lyrics-align-left': lyricsAlign === 'left' }"
+                        <div v-if="lyricsDisplayMode === 'single'" id="lyrics" ref="lyricsListRef" class="single-lyrics" :class="{ 'line-highlight-mode': lyricsHighlightMode === 'line', 'lyrics-align-left': lyricsAlign === 'left' }"
                             :style="{ fontSize: lyricsFontSize, fontFamily: lyricsFontFamily }">
                             <transition name="single-lyric-fade" appear>
-                                <div class="line-group" v-if="currentSingleLyricsLine" :key="singleLyricsLineIndex">
+                                <div class="line-group" v-if="currentSingleLyricsLine" :key="singleLyricsLineIndex" :data-line-index="singleLyricsLineIndex">
                                     <div class="line" @click="handleLyricsClick(singleLyricsLineIndex)" :class="{ click: lyricsFlag, 'line-highlight': isCurrentLyricsLine(singleLyricsLineIndex), [lyricsAlign]: true }">
-                                        <span v-for="(charData, charIndex) in currentSingleLyricsLine.characters" :key="charIndex" class="char"
-                                            :class="{ highlight: lyricsHighlightMode === 'char' && charData.highlighted }">
-                                            {{ charData.char }}
-                                        </span>
+                                        <span v-for="(charData, charIndex) in currentSingleLyricsLine.characters" :key="charIndex" class="char">{{ charData.char }}</span>
                                     </div>
                                     <div class="line translated" :class="{ 'line-highlight': isCurrentLyricsLine(singleLyricsLineIndex), [lyricsAlign]: true }" v-show="currentSingleLyricsLine.translated && lyricsMode === 'translation'">{{ currentSingleLyricsLine.translated }}</div>
                                     <div class="line romanized" :class="{ 'line-highlight': isCurrentLyricsLine(singleLyricsLineIndex), [lyricsAlign]: true }" v-show="currentSingleLyricsLine.romanized && lyricsMode === 'romanization'">{{ currentSingleLyricsLine.romanized }}</div>
                                 </div>
                             </transition>
                         </div>
-                        <div v-else id="lyrics" :class="{ 'line-highlight-mode': lyricsHighlightMode === 'line', 'lyrics-align-left': lyricsAlign === 'left' }"
-                            :style="{ fontSize: lyricsFontSize, fontFamily: lyricsFontFamily, transform: `translateY(${scrollAmount ? scrollAmount + 'px' : '50%'})` }">
-                            <div class="line-group" :class="{ 'current-line-group': currentLyricsLineIndex === lineIndex }" v-for="(lineData, lineIndex) in lyricsData" :key="lineIndex">
+                        <div v-else id="lyrics" ref="lyricsListRef" :class="{ 'line-highlight-mode': lyricsHighlightMode === 'line', 'lyrics-align-left': lyricsAlign === 'left' }"
+                            :style="{ fontSize: lyricsFontSize, fontFamily: lyricsFontFamily, transform: `translateY(${scrollAmount !== null ? scrollAmount + 'px' : '50%'})` }">
+                            <div class="line-group" :class="{ 'current-line-group': currentLyricsLineIndex === lineIndex }" v-for="(lineData, lineIndex) in lyricsData" :key="lineIndex" :data-line-index="lineIndex">
                                 <div class="line" @click="handleLyricsClick(lineIndex)" :class="{ click: lyricsFlag, 'line-highlight': isCurrentLyricsLine(lineIndex), [lyricsAlign]: true }">
-                                    <span v-for="(charData, charIndex) in lineData.characters" :key="charIndex" class="char"
-                                        :class="{ highlight: lyricsHighlightMode === 'char' && charData.highlighted }">
-                                        {{ charData.char }}
-                                    </span>
+                                    <span v-for="(charData, charIndex) in lineData.characters" :key="charIndex" class="char">{{ charData.char }}</span>
                                 </div>
                                 <div class="line translated" :class="{ 'line-highlight': isCurrentLyricsLine(lineIndex), [lyricsAlign]: true }" v-show="lineData.translated && lyricsMode === 'translation'">{{ lineData.translated }}</div>
                                 <div class="line romanized" :class="{ 'line-highlight': isCurrentLyricsLine(lineIndex), [lyricsAlign]: true }" v-show="lineData.romanized && lyricsMode === 'romanization'">{{ lineData.romanized }}</div>
@@ -288,7 +282,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue';
 import { useMusicQueueStore } from '../stores/musicQueue';
 import { useListenTimeStore } from '../stores/listenTime';
 import { MoeAuthStore } from '../stores/store';
@@ -305,6 +299,8 @@ import { createTeamEventPopup, actions as teamEventActions } from '@/utils/teamE
 import {
     useAudioController,
     useLyricsHandler,
+    createLyricsClock,
+    createLyricsRenderer,
     useProgressBar,
     usePlaybackMode,
     useMediaSession,
@@ -365,6 +361,8 @@ const coverMode = ref(localStorage.getItem('lyrics-cover-mode') || 'square');
 
 const isDragging = ref(false);
 const lyricsFlag = ref(false);
+const lyricsListRef = ref(null);
+let lyricsRafId = 0;
 
 const currentSongMv = ref();
 
@@ -483,7 +481,7 @@ const updateCurrentTime = throttle(() => {
     const desktopLyricsEnabled = savedConfig?.desktopLyrics === 'on';
 
     if (audio) {
-        if (hasLyricsData) {
+        if (hasLyricsData && !lyricsRafId) {
             highlightCurrentChar(audio.currentTime, !lyricsFlag.value);
         }
 
@@ -565,23 +563,9 @@ const volumeValueStyle = computed(() => {
 });
 
 const lyricsHandler = useLyricsHandler(t);
-const { lyricsData, originalLyrics, showLyrics, scrollAmount, SongTips, lyricsMode, toggleLyrics, getLyrics, loadLocalLyrics, highlightCurrentChar, resetLyricsHighlight, getCurrentLineText, scrollToCurrentLine, toggleLyricsMode } = lyricsHandler;
+const { lyricsData, originalLyrics, showLyrics, scrollAmount, activeLineIndex, SongTips, lyricsMode, toggleLyrics, getLyrics, loadLocalLyrics, highlightCurrentChar, resetLyricsHighlight, getCurrentLineIndex, getCurrentLineText, scrollToCurrentLine, toggleLyricsMode } = lyricsHandler;
 
-const currentLyricsLineIndex = computed(() => {
-    if (!lyricsData.value || lyricsData.value.length === 0) return -1;
-
-    const currentTimeMs = currentTime.value * 1000;
-    for (let index = 0; index < lyricsData.value.length; index++) {
-        const firstChar = lyricsData.value[index]?.characters?.[0];
-        const nextFirstChar = lyricsData.value[index + 1]?.characters?.[0];
-
-        if (firstChar && currentTimeMs >= firstChar.startTime && (!nextFirstChar || currentTimeMs < nextFirstChar.startTime)) {
-            return index;
-        }
-    }
-
-    return -1;
-});
+const currentLyricsLineIndex = activeLineIndex;
 
 const singleLyricsLineIndex = computed(() => {
     if (!lyricsData.value || lyricsData.value.length === 0) return -1;
@@ -593,22 +577,128 @@ const currentSingleLyricsLine = computed(() => {
 });
 const isCurrentLyricsLine = (lineIndex) => lyricsHighlightMode.value === 'line' && currentLyricsLineIndex.value === lineIndex;
 
-// 获取当前播放时间的歌词行索引
-const getCurrentLineIndex = (currentTime) => {
-    if (!lyricsData.value || lyricsData.value.length === 0) return -1;
-    for (let i = 0; i < lyricsData.value.length; i++) {
-        const line = lyricsData.value[i];
-        if (line.characters && line.characters.length > 0) {
-            const startTime = line.characters[0].startTime / 1000;
-            if (startTime > currentTime) {
-                return Math.max(0, i - 1);
-            }
+// 缓存歌词字符 DOM 节点，供 rAF 逐帧增量更新（跳过单行模式离场过渡节点）
+const lineCharElementsCache = new Map();
+const rebuildLyricsDomCache = () => {
+    lineCharElementsCache.clear();
+    const listEl = lyricsListRef.value;
+    if (!listEl) return;
+
+    const groupEls = listEl.querySelectorAll('.line-group');
+    for (let i = 0; i < groupEls.length; i++) {
+        const groupEl = groupEls[i];
+        if (groupEl.classList.contains('single-lyric-fade-leave-active')) continue;
+        const lineIndex = Number(groupEl.dataset.lineIndex);
+        if (Number.isInteger(lineIndex) && lineIndex >= 0) {
+            lineCharElementsCache.set(lineIndex, Array.from(groupEl.querySelectorAll('.char')));
         }
     }
-    return lyricsData.value.length - 1;
 };
 
-const progressBar = useProgressBar(audio, resetLyricsHighlight);
+const lyricsClock = createLyricsClock({
+    getAudioTimeMs: () => (audio.currentTime || 0) * 1000,
+    getPlaybackRate: () => audio.playbackRate || 1,
+    isPaused: () => audio.paused
+});
+
+const lyricsRenderer = createLyricsRenderer({
+    getLines: () => lyricsData.value,
+    getLineCharElements: (lineIndex) => lineCharElementsCache.get(lineIndex) || null,
+    isCharHighlightMode: () => lyricsHighlightMode.value === 'char',
+    onLineChange: (lineIndex) => {
+        if (activeLineIndex.value !== lineIndex) {
+            activeLineIndex.value = lineIndex;
+        }
+        if (!lyricsFlag.value && lyricsDisplayMode.value === 'scroll' && lineIndex >= 0) {
+            scrollToCurrentLine(lineIndex);
+        }
+    }
+});
+
+const shouldRunLyricsLoop = () =>
+    showLyrics.value &&
+    playing.value &&
+    !audio.paused &&
+    !document.hidden &&
+    lyricsData.value.length > 0;
+
+const stopLyricsAnimationLoop = () => {
+    if (lyricsRafId) {
+        cancelAnimationFrame(lyricsRafId);
+        lyricsRafId = 0;
+    }
+};
+
+const runLyricsAnimationFrame = () => {
+    lyricsRafId = 0;
+    if (!shouldRunLyricsLoop()) return;
+
+    lyricsRenderer.update(lyricsClock.getTimeMs());
+    lyricsRafId = requestAnimationFrame(runLyricsAnimationFrame);
+};
+
+const startLyricsAnimationLoop = () => {
+    if (lyricsRafId || !shouldRunLyricsLoop()) return;
+    lyricsClock.sync((audio.currentTime || 0) * 1000);
+    lyricsRafId = requestAnimationFrame(runLyricsAnimationFrame);
+};
+
+// 将逐字 DOM 进度同步到指定时间（支持重建节点缓存与强制滚动定位）
+const syncLyricsAtTime = (timeSeconds, { rebuildDom = false, forceScroll = false } = {}) => {
+    const safeSeconds = Number.isFinite(timeSeconds) ? timeSeconds : (audio.currentTime || 0);
+    const timeMs = safeSeconds * 1000;
+    lyricsClock.sync(timeMs);
+
+    if (!showLyrics.value || !lyricsData.value.length) {
+        resetLyricsHighlight(safeSeconds);
+        return;
+    }
+
+    const applySync = () => {
+        if (rebuildDom) {
+            rebuildLyricsDomCache();
+        }
+        const lineIndex = lyricsRenderer.syncAll(timeMs);
+        if (forceScroll && lyricsDisplayMode.value === 'scroll') {
+            if (lineIndex >= 0) scrollToCurrentLine(lineIndex, { force: true });
+            else resetLyricsHighlight(safeSeconds);
+        }
+    };
+
+    if (rebuildDom) {
+        nextTick(applySync);
+    } else {
+        applySync();
+    }
+};
+
+const syncLyricsHighlight = (timeSeconds) => {
+    const safeTime = Number.isFinite(timeSeconds) ? timeSeconds : (audio.currentTime || 0);
+    currentTime.value = safeTime;
+    resetLyricsHighlight(safeTime);
+    syncLyricsAtTime(safeTime, { forceScroll: !lyricsFlag.value });
+};
+
+const handleAudioSeeked = () => {
+    syncLyricsHighlight(audio.currentTime || 0);
+    startLyricsAnimationLoop();
+};
+
+const handleAudioRateChange = () => {
+    lyricsClock.sync((audio.currentTime || 0) * 1000);
+};
+
+const handleVisibilityChange = () => {
+    if (document.hidden) {
+        stopLyricsAnimationLoop();
+        return;
+    }
+
+    syncLyricsAtTime(audio.currentTime || 0);
+    startLyricsAnimationLoop();
+};
+
+const progressBar = useProgressBar(audio, syncLyricsHighlight);
 const { progressWidth, isProgressDragging, showTimeTooltip, tooltipPosition, tooltipTime, climaxPoints, formatTime, getMusicHighlights, clearMusicHighlights, onProgressDragStart, updateProgressFromEvent, updateTimeTooltip, hideTimeTooltip } = progressBar;
 
 const playbackMode = usePlaybackMode(t, audio);
@@ -623,7 +713,10 @@ const resetTrackTimeline = () => {
     currentTime.value = 0;
     progressWidth.value = 0;
     clearMusicHighlights();
-    resetLyricsHighlight(0);
+    stopLyricsAnimationLoop();
+    lyricsClock.reset();
+    lyricsRenderer.reset();
+    syncLyricsHighlight(0);
     localStorage.setItem('player_progress', '0');
 };
 
@@ -782,8 +875,8 @@ const restoreLyricsScroll = throttle(() => {
         console.log('[PlayerControl] 恢复歌词正常滚动');
         lyricScrollTimer = null;
         lyricsFlag.value = false;
-        const currentLine = getCurrentLineText(audio.currentTime);
-        scrollToCurrentLine(currentLine);
+        const currentLine = getCurrentLineIndex(audio.currentTime);
+        if (currentLine >= 0) scrollToCurrentLine(currentLine, { force: true });
     }, 5000);
 }, 1000);
 
@@ -868,16 +961,12 @@ const hasMultiLyricsMode = computed(() => {
 });
 
 const handleFullscreenLyricsSettingsChange = () => {
-    currentTime.value = audio.currentTime || 0;
-    resetLyricsHighlight(currentTime.value);
-    if (lyricsDisplayMode.value !== 'scroll') return;
-
-    if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => {
-            const currentLineIndex = getCurrentLineIndex(audio.currentTime);
-            if (currentLineIndex >= 0) scrollToCurrentLine(currentLineIndex);
-        });
-    }
+    const time = audio.currentTime || 0;
+    currentTime.value = time;
+    syncLyricsAtTime(time, {
+        rebuildDom: true,
+        forceScroll: lyricsDisplayMode.value === 'scroll' && !lyricsFlag.value
+    });
 };
 
 // 切换歌词显示模式（翻译/音译）
@@ -1458,11 +1547,11 @@ const handleLyricsWheel = (event) => {
     const containerHeight = lyricsContainer.offsetHeight;
     // 计算滚动的距离
     const scrollNumber = scrollAmount.value - (event.deltaY * 1.5);
-    const maxScrollNumber = ((containerHeight - firstLineElement.offsetHeight) / 2);
-    const miniScrollNumber = -lastLineElement.offsetTop + (containerHeight / 2) - (lineHeight / 2);
+    const maxScrollNumber = Math.round((containerHeight - firstLineElement.offsetHeight) / 2);
+    const miniScrollNumber = Math.round(-lastLineElement.offsetTop + (containerHeight / 2) - (lineHeight / 2));
     if (scrollNumber > maxScrollNumber) scrollAmount.value = maxScrollNumber;
     else if (scrollNumber < miniScrollNumber) scrollAmount.value = miniScrollNumber;
-    else scrollAmount.value = scrollNumber;
+    else scrollAmount.value = Math.round(scrollNumber);
     lyricsFlag.value = true;
     restoreLyricsScroll();
 };
@@ -1474,11 +1563,8 @@ const handleWindowResize = () => {
     lyricsResizeTimer = setTimeout(() => {
         lyricsResizeTimer = null;
         if (!showLyrics.value || lyricsFlag.value || lyricsDisplayMode.value !== 'scroll') return;
-        const lyricsContainer = document.getElementById('lyrics-container');
         const lineIndex = getCurrentLineIndex(audio.currentTime);
-        const lineElement = document.querySelectorAll('.line-group')[lineIndex];
-        if (!lyricsContainer || !lineElement) return;
-        scrollAmount.value = -lineElement.offsetTop + (lyricsContainer.offsetHeight / 2) - (lineElement.offsetHeight / 2) - 32;
+        if (lineIndex >= 0) scrollToCurrentLine(lineIndex, { force: true });
     }, 150);
 };
 
@@ -1487,9 +1573,9 @@ const handleLyricsClick = (lineIndex) => {
     console.log('[PlayerControl] 点击歌词:', lineIndex);
     const lineStartTime = lyricsData.value[lineIndex].characters[0].startTime;
     audio.currentTime = lineStartTime / 1000;
-    resetLyricsHighlight(audio.currentTime);
-    scrollToCurrentLine(lineIndex);
     lyricsFlag.value = false;
+    syncLyricsHighlight(audio.currentTime);
+    scrollToCurrentLine(lineIndex, { force: true });
     if (lyricScrollTimer) clearTimeout(lyricScrollTimer);
     lyricScrollTimer = null;
     // 如果音乐暂停了，自动开始播放
@@ -1898,10 +1984,17 @@ onMounted(() => {
             window.electron.ipcRenderer.send('play-pause-action', playing.value, audio.currentTime);
     }
 
+    // 音频跳转、倍速与页面可见性变化时即时同步歌词时钟
+    audio.addEventListener('seeked', handleAudioSeeked);
+    audio.addEventListener('ratechange', handleAudioRateChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     // 设置特定于PlayerControl的监听器
     audio.addEventListener('pause', () => {
         playing.value = false;
         console.log('[PlayerControl] 暂停事件');
+        stopLyricsAnimationLoop();
+        syncLyricsAtTime(audio.currentTime || 0);
         tickListenSession(false);
         // 暂停时清除SMTC位置状态
         mediaSession.clearPositionState();
@@ -1913,6 +2006,7 @@ onMounted(() => {
         console.log('[PlayerControl] 播放事件');
         tickListenSession(true);
         if (!lyricsData.value.length) getCurrentLyrics();
+        startLyricsAnimationLoop();
         syncPlayingState();
     });
 
@@ -1934,18 +2028,66 @@ onMounted(() => {
     console.log('[PlayerControl] 音频初始化完成');
 });
 
-// 监听歌词数据变化，同步歌词到当前播放进度
+// 监听歌词数据变化，重建 DOM 缓存并同步当前播放进度
 watch(lyricsData, (newLyrics) => {
-    if (newLyrics && newLyrics.length > 0 && audio.currentTime > 0) {
+    stopLyricsAnimationLoop();
+    lineCharElementsCache.clear();
+    lyricsRenderer.reset();
+
+    if (newLyrics && newLyrics.length > 0) {
         console.log('[PlayerControl] 歌词数据加载完成，同步到当前播放进度:', audio.currentTime);
-        highlightCurrentChar(audio.currentTime, false);
-        const currentLineIndex = getCurrentLineIndex(audio.currentTime);
-        scrollToCurrentLine(currentLineIndex);
+        syncLyricsAtTime(audio.currentTime || 0, {
+            rebuildDom: true,
+            forceScroll: !lyricsFlag.value
+        });
+        nextTick(startLyricsAnimationLoop);
     }
+});
+
+// 展开/收起歌词页时按需启停 rAF 循环
+watch(showLyrics, (visible) => {
+    if (!visible) {
+        stopLyricsAnimationLoop();
+        lineCharElementsCache.clear();
+        lyricsRenderer.reset();
+        return;
+    }
+
+    syncLyricsAtTime(audio.currentTime || 0, {
+        rebuildDom: true,
+        forceScroll: !lyricsFlag.value
+    });
+    nextTick(startLyricsAnimationLoop);
+});
+
+// 切换单行/滚动或逐字/逐行模式时重建 DOM 缓存并同步状态
+watch([lyricsDisplayMode, lyricsHighlightMode], () => {
+    if (!showLyrics.value) return;
+    syncLyricsAtTime(audio.currentTime || 0, {
+        rebuildDom: true,
+        forceScroll: lyricsDisplayMode.value === 'scroll' && !lyricsFlag.value
+    });
+});
+
+// 单行模式切行后，使用当前软时钟为新挂载的歌词行同步逐字状态，避免被音频采样步进拉回上一行
+watch(singleLyricsLineIndex, () => {
+    if (!showLyrics.value || lyricsDisplayMode.value !== 'single') return;
+    nextTick(() => {
+        rebuildLyricsDomCache();
+        lyricsRenderer.syncAll(lyricsClock.getTimeMs());
+    });
 });
 
 // 组件卸载清理
 onUnmounted(() => {
+    // 停止逐字歌词渲染循环并清理相关事件
+    stopLyricsAnimationLoop();
+    lineCharElementsCache.clear();
+    lyricsRenderer.reset();
+    audio.removeEventListener('seeked', handleAudioSeeked);
+    audio.removeEventListener('ratechange', handleAudioRateChange);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+
     // 关闭前把仍在进行中的听歌会话按中断上报一次
     settleListenSession('switch');
     // 清除自动切换定时器

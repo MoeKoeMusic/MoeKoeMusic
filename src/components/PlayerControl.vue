@@ -76,8 +76,8 @@
                         </div>
                     </transition>
                 </div>
-                <button class="extra-btn" :title="t('wo-xi-huan')" @click="playlistSelect.toLike()"><i
-                        class="fas fa-heart"></i></button>
+                <button class="extra-btn" :title="t('wo-xi-huan')" @click="favoriteStore.toggle(currentSong, t)"><i
+                        class="fas fa-heart" :class="{ active: currentSongIsFav }"></i></button>
                 <div class="playback-mode">
                     <button class="extra-btn" @click="togglePlaybackMode">
                         <i v-if="currentPlaybackModeIndex != '2'" :class="currentPlaybackMode.icon"
@@ -204,8 +204,8 @@
                     </div>
 
                     <div class="player-controls">
-                        <button class="control-btn like-btn" :title="t('wo-xi-huan')" @click="playlistSelect.toLike()">
-                            <i class="fas fa-heart"></i>
+                        <button class="control-btn like-btn" :title="t('wo-xi-huan')" @click="favoriteStore.toggle(currentSong, t)">
+                            <i class="fas fa-heart" :class="{ active: currentSongIsFav }"></i>
                         </button>
                         <button class="control-btn" :title="t('shang-yi-shou')" @click="playSongFromQueue('previous')">
                             <i class="fas fa-step-backward"></i>
@@ -291,6 +291,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useMusicQueueStore } from '../stores/musicQueue';
 import { useListenTimeStore } from '../stores/listenTime';
+import { useFavoriteStore } from '../stores/favorite.js';
 import { MoeAuthStore } from '../stores/store';
 import { useI18n } from 'vue-i18n';
 import PlaylistSelectModal from './PlaylistSelectModal.vue';
@@ -322,6 +323,7 @@ const { t } = useI18n();
 const router = useRouter();
 const musicQueueStore = useMusicQueueStore();
 const listenTimeStore = useListenTimeStore();
+const favoriteStore = useFavoriteStore();
 const playlists = ref([]);
 const currentTime = ref(0);
 const showMoreActions = ref(false);
@@ -367,6 +369,7 @@ const isDragging = ref(false);
 const lyricsFlag = ref(false);
 
 const currentSongMv = ref();
+const currentSongIsFav = ref(false);
 
 // 辅助函数
 const { isElectron, throttle, getVip, renewLoginStatus, desktopLyrics } = useHelpers(t);
@@ -629,10 +632,16 @@ const resetTrackTimeline = () => {
 
 watch(
     () => currentSong.value?.hash || '',
-    (hash, previousHash) => {
+    async (hash, previousHash) => {
         if (previousHash && hash !== previousHash) resetTrackTimeline();
+        if(favoriteStore.listPages === -1) await favoriteStore.syncFavoriteSongs();
+        currentSongIsFav.value = favoriteStore.isFavorite(hash);
     }
 );
+
+watch(favoriteStore.songs, () => {
+    currentSongIsFav.value = favoriteStore.isFavorite(currentSong.value?.hash);
+});
 
 let lyricsBackgroundCarouselTimer = null;
 let lyricsCoverImagesRequestId = 0;
@@ -1570,7 +1579,7 @@ const setupMediaShortcuts = () => {
     });
     window.electron.ipcRenderer.on('toggle-play-pause', togglePlayPause);
     window.electron.ipcRenderer.on('toggle-mute', toggleMute);
-    window.electron.ipcRenderer.on('toggle-like', () => playlistSelect.value.toLike());
+    window.electron.ipcRenderer.on('toggle-like', () => favoriteStore.toggle(currentSong.value, t));
     window.electron.ipcRenderer.on('toggle-mode', togglePlaybackMode);
     window.electron.ipcRenderer.on('url-params', async (_event, data) => {
         console.log('[PlayerControl] 接收到URL参数:', data);
@@ -2190,4 +2199,7 @@ const onQueueLocalSongAdd = async (item) => {
 
 <style scoped>
 @import '@/assets/style/PlayerControl.scss';
+.fa-heart.active {
+    color: var(--primary-color);
+}
 </style>

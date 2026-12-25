@@ -276,6 +276,45 @@ const translations = {
     'install-now': 'التثبيت الآن',
     'install-later': 'لاحقًا',
     'non-update': 'التحديث عبر الإنترنت غير متاح في هذه البيئة. نزّل أحدث إصدار من الموقع الرسمي أو من متجر التطبيقات.'
+  },
+  'pt-BR': {
+    'project-home': 'Página do projeto',
+    'report-bug': 'Relatar bug',
+    'prev-track': 'Anterior',
+    'pause': 'Pausar',
+    'play': 'Reproduzir',
+    'next-track': 'Próxima',
+    'check-updates': 'Verificar atualizações',
+    'restart-app': 'Reiniciar o app',
+    'show-hide': 'Mostrar/ocultar',
+    'quit': 'Sair',
+    'no-lyrics': 'Sem letra',
+    'desktop-lyrics-closed': 'Letras na área de trabalho fechadas',
+    'now-playing': 'Tocando agora: ',
+    'error': 'Erro',
+    'init-error': 'Erro ao inicializar o app.',
+    'devnet-load-failed': 'Falha ao carregar a rede de desenvolvimento',
+    'devnet-load-failed-msg': 'Não foi possível conectar ao servidor de desenvolvimento.\nVolte para a rede principal nas configurações ou inicie o servidor e tente novamente.',
+    'open-settings': 'Abrir configurações',
+    'retry': 'Tentar novamente',
+    'api-error': 'Falha ao iniciar o serviço da API!',
+    'ok': 'OK',
+    'shortcut-failed': 'Falha ao registrar o atalho',
+    'hint': 'Aviso',
+    'update-timeout': 'Tempo de conexão com o servidor de atualização esgotado',
+    'update-failed': 'Falha ao verificar atualizações',
+    'new-version': 'Nova versão disponível',
+    'new-version-msg': 'Nova versão {version} disponível\n\n{notes}',
+    'no-release-notes': 'Sem notas de versão',
+    'update-now': 'Atualizar agora',
+    'later': 'Mais tarde',
+    'update-hint': 'Atualização',
+    'already-latest': 'Você já está na versão mais recente',
+    'update-ready': 'Atualização pronta',
+    'update-ready-msg': 'Atualização baixada. Instalar agora?',
+    'install-now': 'Instalar agora',
+    'install-later': 'Mais tarde',
+    'non-update': 'A atualização online não está disponível neste ambiente. Baixe a versão mais recente no site oficial ou na loja de aplicativos.'
   }
 };
 
@@ -294,6 +333,7 @@ function getLocale() {
   if (systemLang.startsWith('ja')) return 'ja';
   if (systemLang.startsWith('ko')) return 'ko';
   if (systemLang.startsWith('ar')) return 'ar';
+  if (systemLang.startsWith('pt')) return 'pt-BR';
   if (systemLang.startsWith('en')) return 'en';
   return 'zh-CN'; // fallback
 }

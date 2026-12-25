@@ -25,7 +25,8 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                     { displayText: '🇷🇺 Русский', value: 'ru' },
                     { displayText: '🇯🇵 日本語', value: 'ja' },
                     { displayText: '🇰🇷 한국어', value: 'ko' },
-                    { displayText: '🇸🇦 العربية', value: 'ar' }
+                    { displayText: '🇸🇦 العربية', value: 'ar' },
+                    { displayText: '🇧🇷 Português (Brasil)', value: 'pt-BR' }
                 ],
                 label: t('yu-yan')
             },

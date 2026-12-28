@@ -315,6 +315,84 @@ const translations = {
     'install-now': 'Instalar agora',
     'install-later': 'Mais tarde',
     'non-update': 'A atualização online não está disponível neste ambiente. Baixe a versão mais recente no site oficial ou na loja de aplicativos.'
+  },
+  'id': {
+    'project-home': 'Halaman Proyek',
+    'report-bug': 'Laporkan bug',
+    'prev-track': 'Lagu sebelumnya',
+    'pause': 'Jeda',
+    'play': 'Putar',
+    'next-track': 'Lagu berikutnya',
+    'check-updates': 'Periksa pembaruan',
+    'restart-app': 'Mulai ulang aplikasi',
+    'show-hide': 'Tampilkan/Sembunyikan',
+    'quit': 'Keluar dari program',
+    'no-lyrics': 'Belum ada lirik',
+    'desktop-lyrics-closed': 'Lirik desktop ditutup',
+    'now-playing': 'Sedang diputar: ',
+    'error': 'Kesalahan',
+    'init-error': 'Terjadi kesalahan saat menginisialisasi aplikasi.',
+    'devnet-load-failed': 'Gagal memuat jaringan pengembangan',
+    'devnet-load-failed-msg': 'Tidak dapat terhubung ke server pengembangan.\\nAnda dapat membuka pengaturan untuk beralih ke jaringan utama, atau jalankan server lalu coba lagi.',
+    'open-settings': 'Buka pengaturan',
+    'retry': 'Coba lagi',
+    'api-error': 'Layanan API gagal dimulai, silakan periksa!',
+    'ok': 'OK',
+    'shortcut-failed': 'Gagal mendaftarkan pintasan, silakan coba lagi',
+    'hint': 'Petunjuk',
+    'update-timeout': 'Koneksi ke server pembaruan habis waktu, periksa jaringan Anda',
+    'update-failed': 'Gagal memeriksa pembaruan, silakan coba lagi',
+    'new-version': 'Versi baru tersedia',
+    'new-version-msg': 'Versi baru ditemukan {version}\\n\\n{notes}',
+    'no-release-notes': 'Belum ada catatan pembaruan',
+    'update-now': 'Perbarui sekarang',
+    'later': 'Ingatkan nanti',
+    'update-hint': 'Pemberitahuan pembaruan',
+    'already-latest': 'Saat ini sudah versi terbaru',
+    'update-ready': 'Pembaruan siap',
+    'update-ready-msg': 'Versi baru telah diunduh, instal sekarang?',
+    'install-now': 'Instal sekarang',
+    'install-later': 'Instal nanti',
+    'non-update': 'Lingkungan saat ini tidak mendukung pembaruan online, silakan kunjungi situs resmi atau toko aplikasi untuk mengunduh versi terbaru.'
+  },
+  'ms': {
+    'project-home': 'Halaman Projek',
+    'report-bug': 'Laporkan pepijat',
+    'prev-track': 'Lagu sebelumnya',
+    'pause': 'Jeda',
+    'play': 'Main',
+    'next-track': 'Lagu seterusnya',
+    'check-updates': 'Semak kemas kini',
+    'restart-app': 'Mulakan semula aplikasi',
+    'show-hide': 'Tunjuk/Sembunyi',
+    'quit': 'Keluar program',
+    'no-lyrics': 'Tiada lirik buat masa ini',
+    'desktop-lyrics-closed': 'Lirik desktop ditutup',
+    'now-playing': 'Sedang dimainkan: ',
+    'error': 'Ralat',
+    'init-error': 'Ralat berlaku semasa memulakan aplikasi.',
+    'devnet-load-failed': 'Gagal memuatkan rangkaian pembangunan',
+    'devnet-load-failed-msg': 'Tidak dapat menyambung ke pelayan pembangunan.\\nAnda boleh pergi ke tetapan untuk bertukar kembali ke rangkaian utama, atau mulakan pelayan dan cuba lagi.',
+    'open-settings': 'Pergi ke tetapan',
+    'retry': 'Cuba lagi',
+    'api-error': 'Perkhidmatan API gagal dimulakan, sila semak!',
+    'ok': 'OK',
+    'shortcut-failed': 'Pendaftaran pintasan gagal, sila cuba lagi',
+    'hint': 'Petunjuk',
+    'update-timeout': 'Sambungan pelayan kemas kini tamat masa, sila semak rangkaian',
+    'update-failed': 'Semakan kemas kini gagal, sila cuba lagi',
+    'new-version': 'Versi baharu ditemui',
+    'new-version-msg': 'Versi baharu ditemui {version}\\n\\n{notes}',
+    'no-release-notes': 'Tiada nota kemas kini buat masa ini',
+    'update-now': 'Kemas kini sekarang',
+    'later': 'Ingatkan kemudian',
+    'update-hint': 'Pemberitahuan kemas kini',
+    'already-latest': 'Pada masa ini sudah versi terkini',
+    'update-ready': 'Kemas kini sedia',
+    'update-ready-msg': 'Versi baharu telah dimuat turun, pasang sekarang?',
+    'install-now': 'Pasang sekarang',
+    'install-later': 'Pasang kemudian',
+    'non-update': 'Persekitaran semasa tidak menyokong kemas kini dalam talian buat masa ini, sila pergi ke laman web rasmi atau kedai aplikasi untuk memuat turun versi terkini.'
   }
 };
 
@@ -334,6 +412,9 @@ function getLocale() {
   if (systemLang.startsWith('ko')) return 'ko';
   if (systemLang.startsWith('ar')) return 'ar';
   if (systemLang.startsWith('pt')) return 'pt-BR';
+  if (systemLang.startsWith('id')) return 'id-ID';
+  if (systemLang.startsWith('id')) return 'id';
+  if (systemLang.startsWith('ms')) return 'ms';
   if (systemLang.startsWith('en')) return 'en';
   return 'zh-CN'; // fallback
 }

@@ -412,7 +412,6 @@ function getLocale() {
   if (systemLang.startsWith('ko')) return 'ko';
   if (systemLang.startsWith('ar')) return 'ar';
   if (systemLang.startsWith('pt')) return 'pt-BR';
-  if (systemLang.startsWith('id')) return 'id-ID';
   if (systemLang.startsWith('id')) return 'id';
   if (systemLang.startsWith('ms')) return 'ms';
   if (systemLang.startsWith('en')) return 'en';

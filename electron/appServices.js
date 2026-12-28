@@ -300,16 +300,21 @@ export function createLyricsWindow() {
 }
 
 export function createMvWindow() {
-    const { screenWidth, screenHeight } = screen.getPrimaryDisplay().workAreaSize;
+    const { width: screenWidth, height: screenHeight } = screen.getPrimaryDisplay().workAreaSize;
+    const width = Math.max(320, Math.min(1280, Math.floor(screenWidth * 0.8)));
+    const height = Math.max(240, Math.min(720, Math.floor(screenHeight * 0.8)));
     const mvWindow = new BrowserWindow({
-        width: Math.min(screenWidth * 0.8, 1280),
-        height: Math.min(screenHeight * 0.8, 720),
+        width,
+        height,
+        minWidth: Math.min(640, width),
+        minHeight: Math.min(360, height),
+        useContentSize: true,
+        resizable: true,
+        fullscreenable: true,
         frame: false,
-        transparent: true,
         show: false,
-        titleBarStyle: 'hiddenInset',
         autoHideMenuBar: true,
-        backgroundColor: '#00000000',
+        backgroundColor: '#000000',
         webPreferences: {
             preload: path.join(__dirname, 'preload.cjs'),
             contextIsolation: true,
@@ -322,6 +327,7 @@ export function createMvWindow() {
         },
         icon: getIconPath('icon.ico')
     });
+    mvWindow.center();
     // macOS:MV 窗口显示/关闭时同步 Dock 图标
     mvWindow.on('show', syncDockIcon);
     mvWindow.on('hide', syncDockIcon);

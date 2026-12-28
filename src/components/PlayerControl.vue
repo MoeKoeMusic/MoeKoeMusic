@@ -1949,6 +1949,9 @@ onMounted(() => {
             }
         }
     });
+    if (currentSong.value?.hash) {
+        mediaSession.changeMediaSession(currentSong.value);
+    }
 
     // 设置系统媒体快捷键
     setupMediaShortcuts();
@@ -2105,6 +2108,8 @@ onUnmounted(() => {
 
     cleanupAudioOutputDeviceWatcher?.();
     cleanupAudioOutputDeviceWatcher = null;
+
+    mediaSession.clearMediaSession();
 
     // 移除响度规格化事件监听
     window.removeEventListener('loudness-normalization-change', () => {});

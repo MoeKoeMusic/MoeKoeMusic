@@ -1,4 +1,6 @@
 export default function useMediaSession() {
+  let metadataRequestId = 0;
+
   // 初始化媒体会话
   const initMediaSession = (handlers) => {
     if (!("mediaSession" in navigator) || !navigator.mediaSession) return;
@@ -39,6 +41,7 @@ export default function useMediaSession() {
   // 更新媒体会话信息
   const changeMediaSession = (song) => {
     if (!("mediaSession" in navigator) || !navigator.mediaSession) return;
+    const requestId = ++metadataRequestId;
 
     const defaultArtwork = './assets/images/logo.png';
     const checkImageAccessibility = (src) => {
@@ -53,6 +56,7 @@ export default function useMediaSession() {
     const updateMediaSession = async () => {
       try {
         const artworkSrc = await checkImageAccessibility(song.img || defaultArtwork);
+        if (requestId !== metadataRequestId) return;
         navigator.mediaSession.metadata = new MediaMetadata({
           title: song.name,
           artist: song.author,
@@ -96,10 +100,38 @@ export default function useMediaSession() {
     }
   };
 
+  const clearMediaSession = () => {
+    if (!("mediaSession" in navigator) || !navigator.mediaSession) return;
+    metadataRequestId++;
+
+    const actions = [
+      'play',
+      'pause',
+      'previoustrack',
+      'nexttrack',
+      'seekbackward',
+      'seekforward',
+      'seekto',
+      'stop'
+    ];
+
+    for (const action of actions) {
+      try {
+        navigator.mediaSession.setActionHandler(action, null);
+      } catch {}
+    }
+
+    try {
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.setPositionState(null);
+    } catch {}
+  };
+
   return {
     initMediaSession,
     changeMediaSession,
     updatePositionState,
-    clearPositionState
+    clearPositionState,
+    clearMediaSession
   };
 }

@@ -1,6 +1,6 @@
 {
   "name": "moekoemusic-docker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "homepage": "https://music.moekoe.cn/",
   "type": "module",
   "author": {
@@ -10,8 +10,6 @@
   "description": "MoeKoe Music Docker",
   "private": true,
   "bin": "app.js",
-  "main": "app.js",
-  "module": "app.js",
   "scripts": {
     "start": "node app.js"
   },
@@ -19,7 +17,8 @@
     "node": ">=22.15.0"
   },
   "dependencies": {
-    "express": "^5.3.0",
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.6",
     "http-proxy-middleware": "^4.2.2",
     "kugoumusicapi": "github:MakcRe/KuGouMusicApi#43136d7"
   }

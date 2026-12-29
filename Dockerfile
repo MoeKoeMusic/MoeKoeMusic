@@ -1,35 +1,23 @@
-# Stage 1: Build Frontend
-FROM node:lts-alpine AS frontend
-WORKDIR /app
-COPY package*.json ./
-# Remove electron stuffs and api from package.json
-RUN node -e "const fs = require('fs'); const filePath = './package.json'; \
-             let rawdata = fs.readFileSync(filePath); let packageJson = JSON.parse(rawdata); \
-             if (packageJson.devDependencies) { \
-               delete packageJson.devDependencies.electron; \
-               delete packageJson.devDependencies['electron-builder']; \
-             } \
-             if (packageJson.dependencies) { \
-               delete packageJson.dependencies['electron-is-dev']; \
-               delete packageJson.dependencies['electron-log']; \
-               delete packageJson.dependencies['electron-store']; \
-               delete packageJson.dependencies['electron-updater']; \
-               delete packageJson.dependencies.kugoumusicapi; \
-             } \
-             fs.writeFileSync(filePath, JSON.stringify(packageJson, null, 2));"
-RUN pnpm install --frozen-lockfile
-COPY . .
-RUN pnpm run build:docker
-
-# Stage 2: Setup Combined App
 FROM node:lts-alpine
+COPY --from=ghcr.io/pnpm/pnpm:12-alpine /opt/pnpm /opt/pnpm
+RUN for bin in pnpm pn pnpx pnx; do ln -s "/opt/pnpm/$bin" "/usr/local/bin/$bin"; done
+RUN apk add --no-cache tini
 WORKDIR /app
-
-RUN corepack enable
 
 COPY ./docker/ .
-COPY --from=frontend /app/dist/ ./dist/
+COPY ./dist/ ./dist/
 
 RUN pnpm install --frozen-lockfile
 
+# KuGouMusicApi env vars
+ENV PORT=6521
+ENV platform=lite
+
+# custom env vars
+ENV set_server_header=1
+ENV set_secure_header=1
+
+EXPOSE 8080
+
+ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["pnpm", "run", "start"]

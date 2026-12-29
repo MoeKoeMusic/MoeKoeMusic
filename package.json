@@ -12,6 +12,8 @@
     "api": "kugoumusicapi --platform=lite --port=6521",
     "dev": "run-p api serve",
     "dev:client": "run-p --race serve electron:serve",
+    "docker:build": "pnpm run build:docker && docker build -t moekoe-music:latest .",
+    "docker:compose": "pnpm run build:docker && docker compose up -d",
     "electron:build:win": "pnpm run electron:build --win",
     "electron:build:linux": "pnpm run electron:build --linux",
     "electron:build:macos": "pnpm run electron:build --mac",
@@ -49,7 +51,7 @@
   },
   "dependencies": {
     "adm-zip": "^0.6.1",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "electron-is-dev": "^3.0.1",
     "electron-log": "^5.4.4",
     "electron-store": "^10.1.0",

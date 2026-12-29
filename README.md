@@ -86,7 +86,8 @@
     ```
     git clone --depth=1 https://github.com/MoeKoeMusic/MoeKoeMusic.git
     cd MoeKoeMusic
-    docker compose up -d &
+    pnpm install --frozen-lockfile
+    pnpm run docker:compose
     ```
 
     2. ~~方式二：使用docker-compose一键安装 （镜像暂未上传官方）~~

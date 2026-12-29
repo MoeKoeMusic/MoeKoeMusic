@@ -87,7 +87,8 @@ Visit the [Releases](https://github.com/MoeKoeMusic/MoeKoeMusic/releases) page o
     ```
     git clone --depth=1 https://github.com/MoeKoeMusic/MoeKoeMusic.git
     cd MoeKoeMusic
-    docker compose up -d &
+    pnpm install --frozen-lockfile
+    pnpm run docker:compose
     ```
 
     2. ~~Option 2: One-click installation with docker-compose (the image has not yet been uploaded officially)~~

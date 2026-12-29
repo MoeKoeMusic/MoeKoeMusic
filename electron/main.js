@@ -163,25 +163,30 @@ ipcMain.on('disclaimer-response', (event, accepted) => {
 });
 
 ipcMain.on('window-control', (event, action) => {
+    const targetWindow = BrowserWindow.fromWebContents(event.sender) || mainWindow;
+    if (!targetWindow || targetWindow.isDestroyed()) return;
+
     switch (action) {
         case 'close':
-            if (settings.minimizeToTray === 'off') {
+            if (targetWindow !== mainWindow) {
+                targetWindow.close();
+            } else if (settings.minimizeToTray === 'off') {
                 app.isQuitting = true;
                 app.quit();
             } else {
-                mainWindow.close();
+                targetWindow.close();
             }
             break;
         case 'minimize':
-            mainWindow.minimize();
+            targetWindow.minimize();
             break;
         case 'maximize':
-            if (mainWindow.isMaximized()) {
-                mainWindow.unmaximize();
-                store.set('maximize', false);
+            if (targetWindow.isMaximized()) {
+                targetWindow.unmaximize();
+                if (targetWindow === mainWindow) store.set('maximize', false);
             } else {
-                mainWindow.maximize();
-                store.set('maximize', true);
+                targetWindow.maximize();
+                if (targetWindow === mainWindow) store.set('maximize', true);
             }
             break;
     }

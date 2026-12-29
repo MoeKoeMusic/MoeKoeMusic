@@ -1,4 +1,5 @@
 import i18n from '@/utils/i18n';
+import { isNavigationFailure, NavigationFailureType } from 'vue-router';
 
 const appFontStyleId = 'moekoe-custom-font';
 const defaultFontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif";
@@ -261,9 +262,27 @@ export const openRegisterUrl = (registerUrl) => {
 };
 
 export const openMvPlayer = async (router, hash, title = '视频播放') => {
+    if (!hash) throw new Error('缺少视频参数');
+
+    try {
+        const navigationResult = await router.push({
+            name: 'VideoPlayer',
+            query: { hash, title }
+        });
+        if (
+            isNavigationFailure(navigationResult) &&
+            navigationResult.type !== NavigationFailureType.duplicated
+        ) {
+            throw navigationResult;
+        }
+        return;
+    } catch (error) {
+        console.error('[MV] 应用内播放失败，回退到独立窗口:', error);
+    }
+
     const resolved = router.resolve({
-        path: '/video',
-        query: { hash, title }
+        name: 'VideoPlayer',
+        query: { hash, title, standalone: '1' }
     });
     const base = window.location.href.split('#')[0];
     const href = resolved.href || '';
@@ -271,7 +290,7 @@ export const openMvPlayer = async (router, hash, title = '视频播放') => {
         ? `${base}${href}`
         : `${base}#${href.startsWith('/') ? href : `/${href}`}`;
 
-    if (window.electronAPI) {
+    if (window.electronAPI?.openMvWindow) {
         await window.electronAPI.openMvWindow(fullUrl);
         return;
     }
@@ -288,7 +307,7 @@ export const openMvPlayer = async (router, hash, title = '视频播放') => {
         return;
     }
 
-    await router.push(resolved);
+    await router.replace({ name: 'VideoPlayer', query: { hash, title } });
 };
 
 export const openHelpLink = (url) => {

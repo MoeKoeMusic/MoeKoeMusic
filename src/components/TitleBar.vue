@@ -1,5 +1,5 @@
 <template>
-  <div class="titlebar" v-if="isElectron && !isMac && $route.name !== 'VideoPlayer'">
+  <div class="titlebar" v-if="showWindowControls">
     <div class="window-controls">
       <button class="control-button" @click="minimizeWindow" id="minBtn"></button>
       <button class="control-button" @click="maximizeWindow" id="maxBtn"></button>
@@ -9,8 +9,16 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+
+const route = useRoute();
 const isElectron = typeof window !== 'undefined' && typeof window.electron !== 'undefined';
 const isMac = isElectron && window.electron.platform == 'darwin';
+const isStandaloneMvWindow = computed(() =>
+  route.name === 'VideoPlayer' && String(route.query.standalone || '') === '1'
+);
+const showWindowControls = computed(() => isElectron && !isMac && !isStandaloneMvWindow.value);
 const closeWindow = () => window.electron.ipcRenderer.send('window-control', 'close');
 const minimizeWindow = () => window.electron.ipcRenderer.send('window-control', 'minimize');
 const maximizeWindow = () => window.electron.ipcRenderer.send('window-control', 'maximize');
@@ -24,10 +32,11 @@ const maximizeWindow = () => window.electron.ipcRenderer.send('window-control', 
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  z-index: 100;
+  z-index: 1000;
   position: fixed;
   top: 0;
   right: 0;
+  pointer-events: auto;
 }
 
 .window-controls {
@@ -46,11 +55,19 @@ const maximizeWindow = () => window.electron.ipcRenderer.send('window-control', 
   padding: 0;
   margin: 0;
   cursor: pointer;
+  position: relative;
   transition: all 0.2s ease;
   background-color: transparent;
   background-size: 10px;
   background-repeat: no-repeat;
   background-position: center;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    -webkit-app-region: no-drag;
+  }
 
   &:hover {
     background-color: rgba(255, 255, 255, 0.1);

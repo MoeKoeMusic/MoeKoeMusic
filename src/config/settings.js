@@ -22,6 +22,8 @@ export const createSettingSections = (t, actions = {}) => computed(() => [
                     { displayText: '🇨🇳 简体中文', value: 'zh-CN' },
                     { displayText: '🇨🇳 繁體中文', value: 'zh-TW' },
                     { displayText: '🇺🇸 English', value: 'en' },
+                    { displayText: '🇮🇩 Bahasa Indonesia (Indonesia)', value: 'id' },
+                    { displayText: '🇲🇾 Bahasa Melayu (Malaysia)', value: 'ms' },
                     { displayText: '🇷🇺 Русский', value: 'ru' },
                     { displayText: '🇯🇵 日本語', value: 'ja' },
                     { displayText: '🇰🇷 한국어', value: 'ko' },
